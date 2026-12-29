@@ -4,73 +4,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a101d">
-<title>FORGE</title>
+<title>FORGE 0.2.0</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="app-shell">
-  <header class="topbar">
-    <div class="brand">
-      <div class="mark" aria-label="FORGE logo">
-        <svg viewBox="0 0 54 42" role="img" aria-hidden="true">
-          <path d="M14 6H5v30h9M40 6h9v30h-9" fill="none" stroke="#f5f7fb" stroke-width="3.4" stroke-linecap="square"/>
-          <path d="M20 12h18M20 30h18" fill="none" stroke="#36c78a" stroke-width="3.5" stroke-linecap="square"/>
-          <path d="M19 28L35 10" fill="none" stroke="#4d8dff" stroke-width="4" stroke-linecap="square"/>
-        </svg>
-      </div>
-      <div><strong>FORGE</strong><small>BUILD WORKSPACE</small></div>
+<header class="topbar">
+  <button class="brand" id="navOpen" aria-label="Open navigation">
+    <span class="mark"><svg viewBox="0 0 54 42" aria-hidden="true"><path d="M14 6H5v30h9M40 6h9v30h-9" fill="none" stroke="#f5f7fb" stroke-width="3.4" stroke-linecap="square"/><path d="M20 12h18M20 30h18" fill="none" stroke="#36c78a" stroke-width="3.5" stroke-linecap="square"/><path d="M19 28L35 10" fill="none" stroke="#4d8dff" stroke-width="4" stroke-linecap="square"/></svg></span>
+    <span><strong>FORGE</strong><small>BUILD WORKSPACE</small></span>
+  </button>
+  <div class="top-actions"><span class="local-pill"><i></i> LOCAL</span><button id="saveBtn" class="save-btn" disabled>Save</button></div>
+</header>
+
+<section id="welcome" class="welcome screen">
+  <div class="welcome-mark"><svg viewBox="0 0 54 42"><path d="M14 6H5v30h9M40 6h9v30h-9" fill="none" stroke="#f5f7fb" stroke-width="3.4"/><path d="M20 12h18M20 30h18" fill="none" stroke="#36c78a" stroke-width="3.5"/><path d="M19 28L35 10" fill="none" stroke="#4d8dff" stroke-width="4"/></svg></div>
+  <div class="welcome-copy"><span class="eyebrow">YOUR LOCAL DEVELOPMENT SPACE</span><h1>What are we<br><em>building today?</em></h1><p>Create a project, open work from your device, or learn by exploring a starter.</p></div>
+  <div class="welcome-actions">
+    <button class="action-card primary" id="createProjectBtn"><span class="action-icon">＋</span><span><b>Create new project</b><small>Start with a blank project or a web starter</small></span><span class="chevron">›</span></button>
+    <button class="action-card" id="openProjectBtn"><span class="action-icon folder-icon">▱</span><span><b>Open existing project</b><small>Choose a project folder on your device</small></span><span class="chevron">›</span></button>
+  </div>
+  <div class="starter-section"><div class="section-heading"><div><span class="eyebrow">LEARN BY BUILDING</span><h2>Starter projects</h2></div><span class="count">03 PROJECTS</span></div>
+    <div class="starter-grid">
+      <button class="starter-card" data-starter="html"><span class="starter-art html-art"><b>&lt;h1&gt;</b><i>HTML</i></span><span><b>HTML foundations</b><small>Build a mini webpage</small></span><span class="start-arrow">↗</span></button>
+      <button class="starter-card" data-starter="css"><span class="starter-art css-art"><b>#style</b><i>CSS</i></span><span><b>CSS playground</b><small>Style it your way</small></span><span class="start-arrow">↗</span></button>
+      <button class="starter-card" data-starter="js"><span class="starter-art js-art"><b>{ }</b><i>JS</i></span><span><b>JavaScript lab</b><small>Make it interactive</small></span><span class="start-arrow">↗</span></button>
     </div>
-    <div class="top-actions">
-      <span class="offline"><i></i> LOCAL</span>
-      <button id="saveBtn" class="save-btn">Save</button>
-    </div>
-  </header>
+  </div>
+  <footer class="welcome-footer"><span>FORGE · BUILD LOCALLY</span><button id="aboutLink">ABOUT FORGE <b>↗</b></button></footer>
+</section>
 
-  <main>
-    <section class="projectbar">
-      <div><span class="eyebrow">WORKSPACE / PROJECT</span><h1>Starter Project</h1></div>
-      <button class="icon-btn" id="projectMenu" aria-label="Project options">•••</button>
+<section id="workspace" class="workspace screen hidden">
+  <div class="projectbar"><div class="project-ident"><span class="eyebrow">WORKSPACE / PROJECT</span><h1 id="projectName">Project</h1></div><div class="project-actions"><button class="mini-btn hidden" id="restoreFiles">SHOW EXPLORER</button><button class="mini-btn hidden" id="restoreEditor">SHOW EDITOR</button><button class="mini-btn" id="newFileBtn" title="New file">＋ FILE</button><button class="mini-btn" id="newFolderBtn" title="New folder">＋ FOLDER</button><button class="icon-btn" id="projectMenu" aria-label="Project options">•••</button></div></div>
+  <div class="workspace-body" id="workspaceBody">
+    <aside class="files-panel" id="filesPanel">
+      <div class="panel-heading"><span>EXPLORER</span><div><button id="maximizeFiles" title="Maximise explorer">□</button><button id="collapseFiles" title="Collapse explorer">‹</button></div></div>
+      <div class="file-list" id="fileList"></div>
+      <div class="explorer-foot"><span id="fileCount">0 ITEMS</span><button id="refreshFiles" title="Refresh">↻</button></div>
+    </aside>
+    <div class="explorer-resize" id="explorerResize"></div>
+    <section class="editor-panel" id="editorPanel">
+      <div class="tabbar" id="tabbar"><div class="tabs-scroll" id="tabsScroll"></div><button class="panel-control" id="collapseEditor" title="Collapse editor">›</button><button class="panel-control" id="maximizeEditor" title="Maximise editor">□</button></div>
+      <div class="editor-toolbar"><span id="languageLabel">HTML</span><span><span id="cursorPosition">Ln 1, Col 1</span> · <span id="saveStatus">SAVED</span></span></div>
+      <div class="editor-wrap"><div class="line-numbers" id="lineNumbers">1</div><div class="code-area"><pre id="highlightLayer" aria-hidden="true"></pre><textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor" placeholder="Create or open a file to start writing code..."></textarea></div></div>
+      <div class="editor-footer"><span id="lineCount">1 line</span><span>UTF-8 · LOCAL FILE</span></div>
     </section>
+  </div>
+  <div class="vertical-resize" id="verticalResize"></div>
+  <section class="output-panel" id="outputPanel">
+    <div class="output-head"><div class="output-tabs"><button class="output-tab active" data-panel="preview">Preview</button><button class="output-tab" data-panel="terminal">Terminal</button><button class="output-tab" data-panel="console">Console</button></div><div class="output-controls"><button class="panel-control" id="collapseOutput" title="Collapse panel">⌄</button><button class="panel-control" id="maximizeOutput" title="Maximise panel">□</button><button class="run-btn" id="runBtn">▶ Run</button></div></div>
+    <div class="panel-content" id="previewContent"><iframe id="previewFrame" title="Live preview" sandbox="allow-scripts allow-forms"></iframe></div>
+    <div class="panel-content hidden" id="terminalContent"><div class="empty-panel"><span class="empty-symbol">$_</span><b>Terminal runtime not included yet</b><p>FORGE will add real local command execution in a later runtime milestone. This is not a simulated terminal.</p></div></div>
+    <div class="panel-content hidden" id="consoleContent"><div id="consoleLog" class="console-log"><div class="console-empty">Run your project to see browser output and errors here.</div></div></div>
+  </section>
+</section>
 
-    <section class="workarea">
-      <aside class="files-panel">
-        <div class="panel-heading"><span>EXPLORER</span><button id="newFileBtn" title="Add file">＋</button></div>
-        <div class="file-list" id="fileList">
-          <button class="file active" data-file="index.html"><b class="file-icon html">H</b>index.html</button>
-          <button class="file" data-file="styles.css"><b class="file-icon css">C</b>styles.css</button>
-          <button class="file" data-file="app.js"><b class="file-icon js">J</b>app.js</button>
-        </div>
-        <div class="explorer-note">PROJECT FILES<br><span>Stored on this device</span></div>
-      </aside>
+<div id="drawerShade" class="shade hidden"></div>
+<aside id="drawer" class="drawer">
+  <div class="drawer-head"><div class="drawer-brand">FORGE <small>BUILD WORKSPACE</small></div><button id="navClose" class="icon-btn">×</button></div>
+  <div class="drawer-project"><span class="eyebrow">CURRENT PROJECT</span><b id="drawerProjectName">Welcome Workspace</b><small id="drawerProjectPath">No project open</small></div>
+  <nav class="drawer-nav">
+    <span class="nav-label">WORKSPACE</span>
+    <button data-nav="projects">▦ <span>Projects</span></button><button data-nav="editor">⌘ <span>Editor</span></button><button data-nav="preview">▷ <span>Run &amp; Preview</span></button><button data-nav="terminal">$_ <span>Terminal</span></button><button data-nav="console">◉ <span>Console &amp; Problems</span></button>
+    <span class="nav-label">APPLICATION</span><button data-nav="settings">⚙ <span>Settings</span></button><button data-nav="about">ⓘ <span>About FORGE</span></button>
+  </nav>
+  <div class="drawer-foot"><span>FORGE ANDROID</span><b>VERSION 0.2.0 · BUILD 2</b></div>
+</aside>
 
-      <section class="editor-panel">
-        <div class="tabbar"><div class="tab active" id="activeTab">index.html <span>×</span></div><span class="dirty" id="dirtyMark"></span></div>
-        <div class="editor-toolbar"><span id="languageLabel">HTML</span><span>EDIT MODE</span></div>
-        <textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor"></textarea>
-        <div class="editor-footer"><span id="lineCount">1 line</span><span>UTF-8&nbsp; · &nbsp;LOCAL</span></div>
-      </section>
-    </section>
-
-    <section class="output-panel" id="outputPanel">
-      <div class="output-head">
-        <div class="output-tabs">
-          <button class="output-tab active" data-panel="preview">Preview</button>
-          <button class="output-tab" data-panel="terminal">Terminal</button>
-          <button class="output-tab" data-panel="console">Console</button>
-        </div>
-        <button class="run-btn" id="runBtn">▶ Run</button>
-      </div>
-      <div class="panel-content" id="previewContent"><iframe id="previewFrame" title="Live preview"></iframe></div>
-      <div class="panel-content hidden" id="terminalContent">
-        <div class="terminal-intro"><span class="prompt">forge@local:~$</span> <span>Terminal engine is not connected yet.</span><br><span class="muted">This panel is reserved for the local execution phase.</span></div>
-      </div>
-      <div class="panel-content hidden" id="consoleContent">
-        <div class="terminal-intro"><span class="muted">Console output will appear here when execution diagnostics are implemented.</span></div>
-      </div>
-    </section>
-  </main>
-  <div class="toast" id="toast" role="status"></div>
-</div>
+<div id="modalShade" class="modal-shade hidden"><div class="modal" role="dialog" aria-modal="true"><button class="modal-close" id="modalClose">×</button><div id="modalBody"></div></div></div>
+<div id="toast" class="toast" role="status"></div>
 <script src="app.js"></script>
-</body>
-</html>
+</body></html>

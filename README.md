@@ -1,47 +1,97 @@
-# FORGE 0.1.0 — Android Foundation
+# FORGE 0.2.0 — Android Workspace Foundation
 
-This is the first Android application foundation for FORGE. It is a native Android shell hosting a local, offline-first HTML/CSS/JavaScript workspace.
+FORGE is a local-first Android development workspace. This release builds on the 0.1.0 Android/WebView foundation and introduces a real user-selected project-folder workflow through Android's Storage Access Framework (SAF).
 
-## Included in this build
+## Release identity
 
-- Android application ID: `com.codecraft.forge`
-- Minimum Android version: Android 10 (API 29)
-- Touch-first workspace layout
-- Project starter files: `index.html`, `styles.css`, `app.js`
-- File switching and creation for the in-app starter workspace
-- Local save using WebView DOM storage
-- Integrated preview panel
-- Preview / Terminal / Console panel selector
-- GitHub Actions workflow to build and upload a debug APK
+- Product: FORGE Android
+- Version name: `0.2.0`
+- Version code: `2`
+- Build label: `build-2`
+- Application ID: `com.codecraft.forge`
+- Minimum Android: Android 10 (API 29)
+- Compile/target SDK: 35
+- Java: 17
+- Android Gradle Plugin: 8.7.3
+- Gradle: 8.9
 
-## Honest scope
+The About screen and navigation drawer display the version. The Android package metadata also carries version name and version code.
 
-This is the first foundation, not a finished IDE. The editor is currently a plain text editor, and the project files are stored in the app's local WebView storage. The Terminal and Console panels are interface placeholders; no shell, Node.js runtime, package manager, native file picker, syntax highlighting, or debugger is implemented yet.
+## Included in 0.2.0
 
-The current preview runs the starter HTML/CSS/JavaScript in an embedded iframe. This is the first browser-execution step, not a full local development server.
+### Welcome workspace and projects
+- First launch opens an empty Welcome Workspace; FORGE does not create a project automatically.
+- Actions: Create New Project, Open Existing Project, and three built-in practice projects.
+- New projects are created as named folders inside a user-selected storage location.
+- Duplicate project folder names receive the next available suffix (`My Website`, `My Website-1`, `My Website-2`, ...).
+- The last opened project is restored on the next launch when its folder remains accessible.
+- Project files remain in the user-selected phone storage folder, not WebView localStorage or app-private project storage.
+- Removing a project from FORGE clears its project reference only; it does not delete the phone folder.
+- If a previously opened folder is unavailable, FORGE reports “Project folder not found” and asks the user to select another folder.
 
-## Build with Android Studio
+### Practice projects
+Three short, editable starter projects:
+1. HTML Foundations — a mini profile webpage.
+2. CSS Playground — visual styling and hover effects.
+3. JavaScript Lab — an interactive counter.
 
-1. Install Android Studio with Android SDK Platform 35 and JDK 17.
-2. Extract this project.
-3. Open the extracted `FORGE-0.1.0-Android-Foundation` folder as a project.
-4. Allow Gradle sync to complete.
-5. Select the `app` configuration and run it on an Android 10+ device or emulator.
+Starter projects are copied into a new user-selected project folder. The embedded examples are not modified by the learner's edits.
 
-The project uses Android Gradle Plugin 8.7.3 and Gradle 8.9.
+### Workspace
+- Independent file explorer scrolling.
+- Editor and lower output panel occupy separate allocated areas; adding files does not push the output panel off-screen.
+- Nested folder listing and file creation.
+- File and folder creation, rename, and deletion.
+- Multiple open editor tabs with horizontal scrolling.
+- Unsaved indicators and debounced automatic saving to the selected device file, plus a manual Save action.
+- Root `index.html` is the default preview entry point.
+- Preview in the lower panel, with Preview / Terminal / Console views.
+- Explorer width and lower-panel height can be resized; explorer and output can be collapsed; editor and output can be maximised.
+- Basic language labels, line numbers, lightweight token colouring, indentation and tab insertion.
+- Navigation drawer and About/version information.
 
-## Cloud build with GitHub Actions
+### Native storage layer
+- Android Storage Access Framework folder picker.
+- Persisted read/write folder permission where the storage provider supports it.
+- Native document operations for listing, reading, writing, creating, renaming and deleting documents.
+- The WebView/native bridge uses a per-launch random token; the preview iframe does not receive the token.
+- Project data is not stored solely in app-private storage.
+- Removing a project from FORGE does not delete its folder.
 
-1. Create a private GitHub repository named `FORGE`.
-2. Upload the contents of this folder to the repository root (not the enclosing ZIP folder).
-3. Ensure the default branch is named `main`.
-4. Open the repository's Actions tab and enable Actions if prompted.
-5. Push a commit or manually run **FORGE Android Build**.
-6. Open the completed workflow run and download the `FORGE-debug-apk` artifact.
-7. Extract the artifact ZIP to obtain `app-debug.apk`.
+## Honest limitations in this build
 
-This workflow produces a debug APK for testing. A production release needs a deliberate signing and release process.
+This is a meaningful workspace foundation, not yet a full IDE.
 
-## Important next milestone
+- The editor includes lightweight in-app highlighting and line numbers; it is not CodeMirror/Monaco and does not yet provide full language intelligence, bracket matching, advanced refactoring or language-server support.
+- The preview combines root HTML with local linked CSS and JavaScript files. It is an embedded preview, not yet a full local development server. Other asset types and complex URL/path cases may need additional support.
+- The Terminal view explicitly identifies that a real process runtime is not included. It is not a simulated shell.
+- Console captures basic browser console messages and runtime errors from the preview. There is no breakpoint debugger, call stack or variable inspector yet.
+- Python, PHP, TypeScript/TSX, React, SQL, Node.js/npm and Git execution are not included in this release. Syntax recognition alone must not be interpreted as runtime support.
+- File and folder deletion removes the selected item from the actual phone storage location. There is no FORGE-managed trash or recovery area.
+- SAF providers differ. Some may not support every rename/delete operation or may have provider-specific limitations. FORGE reports operation failure rather than claiming success.
+- Android can terminate an app without a final exit callback. Debounced autosave and explicit Save reduce risk, but users should wait for the Saved indicator before force-stopping or powering down.
+- Persisted folder access generally survives normal app restarts, but Android may require the user to select the folder again after uninstall/reinstall or if a provider revokes access.
 
-Replace the text area with a proper code editor, move project storage to Android-managed files, and validate APK installation and workspace behavior on the minimum target device profile.
+## Build with GitHub Actions
+
+The workflow at `.github/workflows/android-build.yml` builds a debug APK on pushes to `main` or via manual workflow dispatch.
+
+1. Push the project contents to the repository root.
+2. Open GitHub Actions.
+3. Run **FORGE Android Build**, or push a commit to `main`.
+4. Download the artifact named `FORGE-0.2.0-build-2`.
+5. Install `FORGE-0.2.0-build-2.apk` on an Android 10+ device.
+
+For another build of the same release, increment `versionCode` and the build label so APKs remain distinguishable. Keep `versionName` at `0.2.0` until the next release.
+
+## Validation still required
+
+The source ZIP has been statically checked for JavaScript syntax and archive integrity. A complete Android Gradle build and on-device SAF validation must run through GitHub Actions and on the target Huawei device. In particular, test:
+- Create a blank project in a user-selected folder.
+- Create/open nested folders and files.
+- Reopen the last project after app restart.
+- Remove a project from FORGE and verify its phone folder remains.
+- Move/delete a project folder outside FORGE and verify “Project folder not found”.
+- Starter project copy, file autosave, rename and delete.
+- Explorer scrolling and lower panel anchoring with many files.
+- Preview paths, resizing, collapse/maximise and navigation state.

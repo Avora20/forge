@@ -1,147 +1,179 @@
-const starterFiles = {
-  "index.html": `<!doctype html>
-<html>
+const $ = s => document.querySelector(s);
+const native = window.ForgeNative;
+let bridgeToken = "";
+function callNative(method,...args){return native[method](bridgeToken,...args)}
+let project = null, projectUri = "", projectName = "";
+let entries = [], fileByPath = {}, dirByPath = {"":""}, tabs = {}, activePath = "";
+let saveTimer = null, toastTimer = null, selectedDir = "", outputMode = "preview", restoringSession = false, buildingPreview = false;
+const starterProjects = {
+html: {
+name:"HTML Foundations",
+files:{
+"index.html":`<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My first FORGE project</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>My little profile</title>
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <main class="card">
-    <span class="tag">BUILT WITH FORGE</span>
-    <h1>Hello, builder.</h1>
-    <p>Your first project is running inside the FORGE workspace.</p>
-    <button id="hello">Test interaction</button>
-    <p id="result" class="result">Waiting for input…</p>
+  <main class="profile">
+    <span class="eyebrow">A LITTLE ABOUT ME</span>
+    <div class="avatar">✦</div>
+    <h1>Hello, I'm <span>Alex.</span></h1>
+    <p>I'm learning how to build things for the web. This is my first page.</p>
+    <h2>Things I enjoy</h2>
+    <ul><li>Learning new skills</li><li>Making useful things</li><li>Exploring ideas</li></ul>
+    <a href="#contact">Say hello ↓</a>
+    <p id="contact" class="note">You just explored headings, paragraphs, lists, links and page structure.</p>
   </main>
-  <script src="app.js"><\/script>
 </body>
 </html>`,
-  "styles.css": `* { box-sizing: border-box; }
-body {
-  margin: 0; min-height: 100vh; display: grid; place-items: center;
-  padding: 24px; background: #edf3fb; font-family: system-ui, sans-serif;
-  color: #17243a;
+"css/styles.css":`* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #e9f2ff; font-family: system-ui, sans-serif; color: #17243a; }
+.profile { width: min(100%, 440px); padding: 30px; border-radius: 22px; background: white; box-shadow: 0 18px 55px #17375b18; }
+.eyebrow { color: #4776b8; font-size: 10px; font-weight: 800; letter-spacing: 2px; }
+.avatar { display: grid; place-items: center; width: 58px; height: 58px; margin: 20px 0; border-radius: 18px; background: #dceaff; color: #3479db; font-size: 28px; }
+h1 { font-size: 30px; margin: 0 0 10px; } h1 span { color: #3479db; }
+p, li { color: #617087; line-height: 1.6; } h2 { font-size: 15px; margin-top: 24px; }
+a { display: inline-block; margin-top: 10px; color: #3479db; font-weight: 700; text-decoration: none; }
+.note { padding: 12px; border-radius: 9px; background: #f1f6ff; font-size: 12px; }`
+}},
+css: {
+name:"CSS Playground",
+files:{
+"index.html":`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CSS Playground</title><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+  <main class="stage">
+    <span class="eyebrow">CSS PLAYGROUND / 01</span>
+    <h1>Make it <span>feel alive.</span></h1>
+    <p>Change the styles in <code>css/styles.css</code> and run the preview.</p>
+    <div class="tiles"><article class="tile tile-one">01 <b>Colour</b><small>Backgrounds & gradients</small></article><article class="tile tile-two">02 <b>Shape</b><small>Radius & spacing</small></article><article class="tile tile-three">03 <b>Motion</b><small>Hover & transition</small></article></div>
+    <button class="pulse">Hover or tap me</button>
+  </main>
+</body></html>`,
+"css/styles.css":`* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 22px; font-family: system-ui, sans-serif; color: #f4f7ff; background: radial-gradient(circle at 10% 10%, #3d4f9b, transparent 35%), linear-gradient(135deg, #111a37, #202d51); }
+.stage { width: min(100%, 600px); }
+.eyebrow { color: #aab9e9; font-size: 10px; letter-spacing: 2px; font-weight: 800; }
+h1 { font-size: clamp(32px, 8vw, 54px); line-height: 1.02; margin: 14px 0; letter-spacing: -2px; }
+h1 span { color: #8be3cb; } p { color: #b8c4df; line-height: 1.6; }
+.tiles { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 25px 0; }
+.tile { min-height: 130px; border: 1px solid #ffffff30; border-radius: 16px; padding: 13px; font-size: 11px; transition: transform .2s, background .2s; }
+.tile:hover { transform: translateY(-7px) rotate(-1deg); background: #ffffff20; }
+.tile b,.tile small { display: block; } .tile b { font-size: 15px; margin-top: 25px; } .tile small { color: #c0cbe0; margin-top: 5px; font-size: 9px; }
+.tile-one { background: linear-gradient(145deg,#3867a5,#273b76); } .tile-two { background: linear-gradient(145deg,#287b78,#194e65); } .tile-three { background: linear-gradient(145deg,#7b4f92,#4d3a78); }
+.pulse { border: 0; border-radius: 999px; padding: 13px 20px; color: #12203a; background: #8be3cb; font-weight: 800; transition: transform .2s, box-shadow .2s; }
+.pulse:hover { transform: scale(1.06); box-shadow: 0 9px 30px #8be3cb55; }
+@media(max-width:420px){.tiles{gap:6px}.tile{padding:9px;min-height:120px}.tile b{font-size:12px}}`
+}},
+js: {
+name:"JavaScript Lab",
+files:{
+"index.html":`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JavaScript Lab</title><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+  <main class="lab">
+    <span class="eyebrow">JAVASCRIPT LAB / 01</span><h1>Make something <em>happen.</em></h1>
+    <p>Every click changes the page. Open <code>js/app.js</code> and experiment.</p>
+    <section class="counter"><span>YOUR SCORE</span><strong id="score">0</strong><div><button id="minus">−</button><button id="plus">+</button><button id="reset">Reset</button></div></section>
+    <p id="message" class="message">Press a button to begin.</p>
+  </main><script src="js/app.js"></script>
+</body></html>`,
+"css/styles.css":`*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:#fff4e9;color:#30241d;font-family:system-ui,sans-serif}.lab{width:min(100%,460px);padding:28px;border-radius:22px;background:#fff;box-shadow:0 18px 55px #633b1b18}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:800;color:#b36c3f}h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:16px 0}h1 em{font-style:normal;color:#e17b3d}p{line-height:1.6;color:#786b62}.counter{margin:24px 0;padding:22px;border-radius:16px;background:#fff0e4;text-align:center}.counter span{display:block;font-size:10px;letter-spacing:2px;color:#9b7255}.counter strong{display:block;font-size:58px;margin:6px;color:#d66e34}.counter button{border:0;border-radius:9px;padding:10px 15px;margin:3px;background:#d66e34;color:white;font-weight:800}.counter button:last-child{background:#493a32}.message{font-size:12px;padding:11px;background:#f8f4f0;border-radius:8px}`,
+"js/app.js":`let score = 0;
+const scoreView = document.querySelector("#score");
+const message = document.querySelector("#message");
+function updateScore() {
+  scoreView.textContent = score;
+  message.textContent = score === 0 ? "Press a button to begin." : score > 0 ? "Nice! Keep experimenting." : "Below zero. That's allowed too!";
 }
-.card {
-  width: min(100%, 440px); padding: 30px; border-radius: 22px;
-  background: white; box-shadow: 0 18px 55px #1c35501a;
-}
-.tag { color: #2476e8; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
-h1 { font-size: 32px; margin: 18px 0 10px; }
-p { line-height: 1.6; color: #5e6d80; }
-button { border: 0; border-radius: 9px; padding: 12px 17px; background: #2476e8; color: white; font-weight: 700; }
-.result { font-size: 13px; }`,
-  "app.js": `const button = document.querySelector("#hello");
-const result = document.querySelector("#result");
-
-button.addEventListener("click", () => {
-  result.textContent = "It works. Your JavaScript is running!";
-});`
+document.querySelector("#plus").addEventListener("click", () => { score++; updateScore(); });
+document.querySelector("#minus").addEventListener("click", () => { score--; updateScore(); });
+document.querySelector("#reset").addEventListener("click", () => { score = 0; updateScore(); });`
+}}
 };
 
-let files = {...starterFiles};
-let activeFile = "index.html";
-let dirty = false;
-
-const editor = document.querySelector("#codeEditor");
-const fileList = document.querySelector("#fileList");
-const activeTab = document.querySelector("#activeTab");
-const dirtyMark = document.querySelector("#dirtyMark");
-const lineCount = document.querySelector("#lineCount");
-const languageLabel = document.querySelector("#languageLabel");
-const toast = document.querySelector("#toast");
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
-}
-function setDirty(value) {
-  dirty = value;
-  dirtyMark.style.display = value ? "block" : "none";
-}
-function languageFor(name) {
-  return name.endsWith(".html") ? "HTML" : name.endsWith(".css") ? "CSS" : "JAVASCRIPT";
-}
-function renderFileList() {
-  fileList.innerHTML = "";
-  Object.keys(files).forEach(name => {
-    const button = document.createElement("button");
-    button.className = "file" + (name === activeFile ? " active" : "");
-    const ext = name.endsWith(".html") ? "H" : name.endsWith(".css") ? "C" : "J";
-    const cls = name.endsWith(".html") ? "html" : name.endsWith(".css") ? "css" : "js";
-    button.innerHTML = `<b class="file-icon ${cls}">${ext}</b>${name}`;
-    button.addEventListener("click", () => openFile(name));
-    fileList.appendChild(button);
-  });
-}
-function openFile(name) {
-  if (dirty) files[activeFile] = editor.value;
-  activeFile = name;
-  editor.value = files[name];
-  activeTab.innerHTML = `${name} <span>×</span>`;
-  languageLabel.textContent = languageFor(name);
-  setDirty(false);
-  updateLineCount();
-  renderFileList();
-}
-function updateLineCount() {
-  const count = editor.value.split("\n").length;
-  lineCount.textContent = `${count} ${count === 1 ? "line" : "lines"}`;
-}
-function saveProject() {
-  files[activeFile] = editor.value;
-  try {
-    localStorage.setItem("forge-project-v1", JSON.stringify(files));
-    setDirty(false);
-    showToast("Project saved on this device");
-  } catch (error) {
-    showToast("Could not save project storage");
-  }
-}
-function buildPreview() {
-  files[activeFile] = editor.value;
-  const html = files["index.html"] || "";
-  const css = files["styles.css"] || "";
-  const js = files["app.js"] || "";
-  const combined = html
-    .replace(/<link[^>]*href=["']styles\.css["'][^>]*>/i, `<style>${css.replace(/<\/style/gi, "<\\/style")}</style>`)
-    .replace(/<script[^>]*src=["']app\.js["'][^>]*><\/script>/i, `<script>${js.replace(/<\/script/gi, "<\\/script")}<\/script>`);
-  document.querySelector("#previewFrame").srcdoc = combined;
-  showToast("Preview refreshed");
-}
-editor.addEventListener("input", () => { setDirty(true); updateLineCount(); });
-document.querySelector("#saveBtn").addEventListener("click", saveProject);
-document.querySelector("#runBtn").addEventListener("click", buildPreview);
-document.querySelectorAll(".output-tab").forEach(tab => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".output-tab").forEach(item => item.classList.toggle("active", item === tab));
-    ["preview", "terminal", "console"].forEach(name => {
-      document.querySelector(`#${name}Content`).classList.toggle("hidden", name !== tab.dataset.panel);
-    });
-  });
-});
-document.querySelector("#newFileBtn").addEventListener("click", () => {
-  const name = prompt("New file name (example: notes.txt)");
-  if (!name) return;
-  if (!/^[\w.-]+\.[a-zA-Z0-9]+$/.test(name) || files[name]) {
-    showToast("Use a valid, unused filename");
-    return;
-  }
-  files[name] = "";
-  openFile(name);
-  showToast("File created");
-});
-document.querySelector("#projectMenu").addEventListener("click", () => {
-  showToast("Project options are coming in a later build");
-});
-try {
-  const saved = localStorage.getItem("forge-project-v1");
-  if (saved) files = {...starterFiles, ...JSON.parse(saved)};
-} catch (_) {}
-renderFileList();
-openFile("index.html");
-buildPreview();
+function toast(message){const t=$("#toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),1900)}
+function showScreen(name){$("#welcome").classList.toggle("hidden",name!=="welcome");$("#workspace").classList.toggle("hidden",name!=="workspace")}
+function modal(content){$("#modalBody").innerHTML=content;$("#modalShade").classList.remove("hidden")}
+function closeModal(){$("#modalShade").classList.add("hidden")}
+$("#modalClose").addEventListener("click",closeModal);
+$("#modalShade").addEventListener("click",e=>{if(e.target===$("#modalShade"))closeModal()});
+function safeText(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function extension(name){return name.split(".").pop().toLowerCase()}
+function mimeFor(name){const e=extension(name);return ({html:"text/html",htm:"text/html",css:"text/css",js:"text/javascript",json:"application/json",svg:"image/svg+xml",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",txt:"text/plain",md:"text/plain",py:"text/plain",php:"text/plain",sql:"text/plain",xml:"text/xml"})[e]||"application/octet-stream"}
+function languageFor(name){return ({html:"HTML",htm:"HTML",css:"CSS",js:"JAVASCRIPT",json:"JSON",py:"PYTHON",php:"PHP",sql:"SQL",md:"MARKDOWN"})[extension(name)]||"PLAIN TEXT"}
+function uniqueName(name,existing){let n=name,i=1;while(existing.includes(n)){const dot=name.lastIndexOf(".");n=dot>0?`${name.slice(0,dot)}-${i}${name.slice(dot)}`:`${name}-${i}`;i++}return n}
+function setProject(uri,name){projectUri=uri;projectName=name;project={uri,name};callNative("rememberProject",uri,name);$("#projectName").textContent=name;$("#drawerProjectName").textContent=name;$("#drawerProjectPath").textContent="Phone storage · selected folder";showScreen("workspace");resetWorkspace();restoringSession=true;refreshTree()}
+function resetWorkspace(){entries=[];fileByPath={};dirByPath={"":projectUri};tabs={};activePath="";selectedDir="";$("#tabsScroll").innerHTML="";$("#codeEditor").value="";$("#highlightLayer").textContent="";$("#lineNumbers").textContent="1";$("#previewFrame").srcdoc="";$("#saveStatus").textContent="SAVED";$("#consoleLog").innerHTML='<div class="console-empty">Run your project to see browser output and errors here.</div>'}
+function pickOpen(){callNative("pickFolder","open")}
+function pickNew(){modal(`<span class="eyebrow">NEW PROJECT</span><h2>Create a project</h2><p>FORGE will create a new folder with this name inside the location you choose.</p><label for="projectInput">PROJECT NAME</label><input id="projectInput" value="My Website" maxlength="80"><div class="modal-info" style="margin-top:12px">A blank project starts with an empty folder. You can add files and folders from the workspace.</div><div class="modal-actions"><button class="btn-secondary" id="cancelCreate">Cancel</button><button class="btn-primary" id="chooseLocation">Choose location</button></div>`);
+$("#cancelCreate").onclick=closeModal;$("#chooseLocation").onclick=()=>{const name=$("#projectInput").value.trim();if(!name||name==="."||name===".."||/[\\/]/.test(name)){toast("Enter a valid project name");return}pendingProject={name,starter:null};closeModal();callNative("pickFolder","new")};}
+let pendingProject=null;
+function chooseStarter(type){const starter=starterProjects[type];pendingProject={name:starter.name,starter:type};modal(`<span class="eyebrow">STARTER PROJECT</span><h2>${safeText(starter.name)}</h2><p>This creates an editable copy in a new project folder. The built-in example stays untouched.</p><div class="modal-info">Project files will be created in a new folder named <b>${safeText(starter.name)}</b> (or the next available numbered name).</div><div class="modal-actions"><button class="btn-secondary" id="cancelStarter">Cancel</button><button class="btn-primary" id="starterLocation">Choose location</button></div>`);$("#cancelStarter").onclick=()=>{pendingProject=null;closeModal()};$("#starterLocation").onclick=()=>{closeModal();callNative("pickFolder","new")}}
+function seedStarter(rootUri,type){const files=starterProjects[type].files;for(const [path,content] of Object.entries(files)){const parts=path.split("/");let parent=rootUri;for(let i=0;i<parts.length-1;i++){const found=callNative("listChildren",parent);const arr=JSON.parse(found);let dir=arr.find(x=>x.dir&&x.name===parts[i]);if(!dir){const u=callNative("createFolder",parent,parts[i]);dir={uri:u,name:parts[i],dir:true}}parent=dir.uri}const uri=callNative("createFile",parent,parts.at(-1),mimeFor(parts.at(-1)));if(!uri||!callNative("writeFile",uri,content))throw new Error("Could not write "+path)}}
+window.onFolderPicked=raw=>{try{const data=JSON.parse(raw);if(data.mode==="open"){const name=callNative("displayName",data.uri)||"Project";if(!callNative("folderExists",data.uri)){projectMissing();return}setProject(data.uri,name)}else if(pendingProject){const parent=data.uri;const children=JSON.parse(callNative("listChildren",parent));const folderName=uniqueName(pendingProject.name,children.filter(x=>x.dir).map(x=>x.name));const uri=callNative("createFolder",parent,folderName);if(!uri){toast("Could not create project folder");return}try{if(pendingProject.starter)seedStarter(uri,pendingProject.starter)}catch(e){toast("Project created, but starter files could not all be written");console.error(e)}setProject(uri,folderName);pendingProject=null}}catch(e){toast("Could not open this folder");console.error(e)}};
+window.onFolderPickerCancelled=()=>{pendingProject=null};
+function projectMissing(){callNative("forgetProject");project=null;projectUri="";projectName="";$("#drawerProjectName").textContent="Welcome Workspace";$("#drawerProjectPath").textContent="No project open";showScreen("welcome");modal(`<span class="eyebrow">WORKSPACE</span><h2>Project folder not found</h2><p>The project folder has either been moved or deleted from your device. You will have to select another folder.</p><div class="modal-actions"><button class="btn-primary" id="missingOpen">Open existing project</button></div>`);$("#missingOpen").onclick=()=>{closeModal();callNative("forgetProject");pickOpen()}}
+function refreshTree(){if(!projectUri)return;if(!callNative("folderExists",projectUri)){projectMissing();return}entries=[];fileByPath={};dirByPath={"":projectUri};function walk(uri,path,depth){let list=[];try{list=JSON.parse(callNative("listChildren",uri))}catch(_){return}for(const item of list){const rel=path?path+"/"+item.name:item.name;const entry={...item,path:rel,depth};entries.push(entry);if(item.dir){dirByPath[rel]=item.uri;walk(item.uri,rel,depth+1)}else fileByPath[rel]=item.uri}}walk(projectUri,"",0);renderTree();$("#fileCount").textContent=entries.length+" ITEMS";Object.keys(tabs).forEach(path=>{if(!fileByPath[path])delete tabs[path]});if(restoringSession){restoreUiState();restoringSession=false}else{if(activePath&&!fileByPath[activePath])activePath="";if(!activePath&&Object.keys(fileByPath).includes("index.html"))openFile("index.html");else if(!activePath&&Object.keys(fileByPath).length)openFile(Object.keys(fileByPath)[0])}renderTabs();if(fileByPath["index.html"]&&outputMode==="preview")buildPreview(true)}
+function renderTree(){const root=$("#fileList");root.innerHTML="";if(!entries.length){root.innerHTML='<div class="empty-tree">This project is empty.<br>Create a file or folder to begin.</div>';return}const dirs=entries.filter(x=>x.dir);const expanded=new Set(JSON.parse(sessionStorage.getItem("forge-expanded")||'[""]'));const visible=entries.filter(x=>{const parts=x.path.split("/");parts.pop();let parent="";for(const part of parts){parent=parent?parent+"/"+part:part;if(!expanded.has(parent))return false}return true});for(const e of visible){const row=document.createElement("button");row.className="file-row"+(e.path===activePath?" active":"");row.style.paddingLeft=(5+e.depth*10)+"px";const icon=e.dir?"▰":({html:"H",htm:"H",css:"C",js:"J",json:"{}",py:"P",php:"P",sql:"D"})[extension(e.name)]||"·";const cls=e.dir?"folder-icon-small":extension(e.name);row.innerHTML=`<span class="twisty">${e.dir?(expanded.has(e.path)?"⌄":"›"):""}</span><b class="file-icon ${safeText(cls)}">${safeText(icon)}</b><span class="filename">${safeText(e.name)}</span>`;row.addEventListener("click",()=>{if(e.dir){expanded.has(e.path)?expanded.delete(e.path):expanded.add(e.path);sessionStorage.setItem("forge-expanded",JSON.stringify([...expanded]));renderTree();selectedDir=e.path}else openFile(e.path)});row.addEventListener("contextmenu",ev=>{ev.preventDefault();fileContext(e)});root.appendChild(row)}}
+function fileContext(e){modal(`<span class="eyebrow">ITEM ACTIONS</span><h2>${safeText(e.name)}</h2><p>${e.dir?"Folder":"File"} · ${safeText(e.path)}</p><div class="modal-actions" style="justify-content:space-between"><button class="btn-secondary" id="renameItem">Rename</button><button class="btn-secondary" id="deleteItem">Delete from device</button></div>`);$("#renameItem").onclick=()=>renameEntry(e);$("#deleteItem").onclick=()=>deleteEntry(e)}
+function renameEntry(e){modal(`<span class="eyebrow">RENAME</span><h2>Rename ${e.dir?"folder":"file"}</h2><input id="renameInput" value="${safeText(e.name)}"><div class="modal-actions"><button class="btn-secondary" id="cancelRename">Cancel</button><button class="btn-primary" id="confirmRename">Rename</button></div>`);$("#cancelRename").onclick=closeModal;$("#confirmRename").onclick=()=>{const name=$("#renameInput").value.trim();if(!name||name==="."||name===".."||/[\\/]/.test(name))return;Object.keys(tabs).forEach(path=>{if(path===e.path||(e.dir&&path.startsWith(e.path+"/")))saveOne(path)});const u=callNative("rename",e.uri,name);if(!u){toast("Could not rename item");return}const parent=e.path.includes("/")?e.path.slice(0,e.path.lastIndexOf("/")+1):"";const next=parent+name;const moved={};Object.keys(tabs).forEach(path=>{if(path===e.path||(e.dir&&path.startsWith(e.path+"/"))){moved[next+path.slice(e.path.length)]=tabs[path];delete tabs[path]}});Object.assign(tabs,moved);if(activePath===e.path||(e.dir&&activePath.startsWith(e.path+"/")))activePath=next+activePath.slice(e.path.length);closeModal();refreshTree();if(activePath)openFile(activePath);toast("Renamed")}}
+function deleteEntry(e){modal(`<span class="eyebrow">DELETE FROM DEVICE</span><h2>Delete ${safeText(e.name)}?</h2><p>This removes the actual ${e.dir?"folder and its contents":"file"} from the selected phone storage. FORGE does not have a recovery folder.</p><div class="modal-actions"><button class="btn-secondary" id="cancelDelete">Cancel</button><button class="btn-primary" id="confirmDelete">Delete</button></div>`);$("#cancelDelete").onclick=closeModal;$("#confirmDelete").onclick=()=>{if(callNative("delete",e.uri)){Object.keys(tabs).forEach(path=>{if(path===e.path||(e.dir&&path.startsWith(e.path+"/")))delete tabs[path]});if(activePath===e.path||(e.dir&&activePath.startsWith(e.path+"/")))activePath="";closeModal();refreshTree();toast("Deleted from device")}else toast("Could not delete item")}}
+function openFile(path){if(!fileByPath[path])return;if(activePath&&tabs[activePath]){tabs[activePath].content=$("#codeEditor").value;tabs[activePath].cursor=$("#codeEditor").selectionStart;tabs[activePath].scrollTop=$("#codeEditor").scrollTop}activePath=path;if(!tabs[path])tabs[path]={content:callNative("readFile",fileByPath[path]),dirty:false,cursor:0,scrollTop:0};$("#codeEditor").value=tabs[path].content;$("#languageLabel").textContent=languageFor(path);$("#saveStatus").textContent=tabs[path].dirty?"UNSAVED":"SAVED";renderTabs();renderTree();updateEditor();try{$("#codeEditor").setSelectionRange(tabs[path].cursor||0,tabs[path].cursor||0);$("#codeEditor").scrollTop=tabs[path].scrollTop||0}catch(_){}persistUiState()}
+function renderTabs(){const bar=$("#tabsScroll");bar.innerHTML="";for(const path of Object.keys(tabs)){const tab=document.createElement("button");tab.className="tab"+(path===activePath?" active":"");tab.innerHTML=`<span>${safeText(path.split("/").pop())}</span>${tabs[path].dirty?'<i class="unsaved"></i>':""}<span class="close-tab" role="button">×</span>`;tab.addEventListener("click",e=>{if(e.target.classList.contains("close-tab")){closeTab(path);return}openFile(path)});bar.appendChild(tab)}}
+function closeTab(path){if(tabs[path]?.dirty)saveOne(path);delete tabs[path];if(activePath===path){activePath=Object.keys(tabs).at(-1)||"";if(activePath)openFile(activePath);else{$("#codeEditor").value="";updateEditor();renderTabs()}}else renderTabs();persistUiState()}
+function uiStateKey(){return "forge-ui-v2:"+projectUri}
+function persistUiState(){if(!projectUri)return;try{localStorage.setItem(uiStateKey(),JSON.stringify({tabs:Object.keys(tabs),tabStates:Object.fromEntries(Object.entries(tabs).map(([path,t])=>[path,{cursor:t.cursor||0,scrollTop:t.scrollTop||0}])),activePath,outputMode,collapsedFiles:$("#workspace").classList.contains("collapsed-files"),collapsedEditor:$("#workspace").classList.contains("collapsed-editor"),collapsedOutput:$("#workspace").classList.contains("collapsed-output"),maxEditor:$("#workspace").classList.contains("max-editor"),maxOutput:$("#workspace").classList.contains("max-output"),maxFiles:$("#workspace").classList.contains("max-files"),explorerWidth:$("#filesPanel").style.width,outputHeight:$("#outputPanel").style.height}))}catch(_){}}
+function restoreUiState(){let state=null;try{state=JSON.parse(localStorage.getItem(uiStateKey())||"null")}catch(_){}if(!state){if(fileByPath["index.html"])openFile("index.html");else if(Object.keys(fileByPath).length)openFile(Object.keys(fileByPath)[0]);return}tabs={};(state.tabs||[]).forEach(path=>{if(fileByPath[path]){const saved=state.tabStates?.[path]||{};tabs[path]={content:callNative("readFile",fileByPath[path]),dirty:false,cursor:saved.cursor||0,scrollTop:saved.scrollTop||0}}});activePath=fileByPath[state.activePath]?state.activePath:(Object.keys(tabs)[0]||"");if(activePath){$("#codeEditor").value=tabs[activePath].content;$("#languageLabel").textContent=languageFor(activePath);$("#saveStatus").textContent="SAVED";updateEditor();try{$("#codeEditor").setSelectionRange(tabs[activePath].cursor||0,tabs[activePath].cursor||0);$("#codeEditor").scrollTop=tabs[activePath].scrollTop||0}catch(_){}}else if(Object.keys(fileByPath).length)openFile(Object.keys(fileByPath)[0]);$("#workspace").classList.toggle("collapsed-files",!!state.collapsedFiles);$("#workspace").classList.toggle("collapsed-editor",!!state.collapsedEditor);$("#workspace").classList.toggle("collapsed-output",!!state.collapsedOutput);$("#restoreFiles").classList.toggle("hidden",!state.collapsedFiles);$("#restoreEditor").classList.toggle("hidden",!state.collapsedEditor);$("#workspace").classList.toggle("max-editor",!!state.maxEditor);$("#workspace").classList.toggle("max-output",!!state.maxOutput);$("#workspace").classList.toggle("max-files",!!state.maxFiles);if(state.explorerWidth)$("#filesPanel").style.width=state.explorerWidth;if(state.outputHeight)$("#outputPanel").style.height=state.outputHeight;setPanel(state.outputMode||"preview");renderTabs();renderTree()}
+function updateEditor(){const code=$("#codeEditor").value;const lines=code.split("\n").length;$("#lineCount").textContent=lines+" "+(lines===1?"line":"lines");$("#lineNumbers").textContent=Array.from({length:lines},(_,i)=>i+1).join("\n");highlight();updateCursor()}
+function highlight(){const code=$("#codeEditor").value;const ext=extension(activePath);let escaped=safeText(code);if(["html","htm"].includes(ext)){escaped=escaped.replace(/(&lt;\/?[\w:-]+)([\s\S]*?)(&gt;)/g,'<span class="tok-tag">$1</span>$2<span class="tok-tag">$3</span>').replace(/([\w:-]+)(=)(&quot;.*?&quot;)/g,'<span class="tok-attr">$1</span>$2<span class="tok-string">$3</span>')}else if(ext==="css"){escaped=escaped.replace(/([.#]?[a-zA-Z][\w-]*)(\s*\{)/g,'<span class="tok-tag">$1</span>$2').replace(/([\w-]+)(\s*:)/g,'<span class="tok-attr">$1</span>$2').replace(/(&quot;.*?&quot;|#[0-9a-fA-F]{3,8})/g,'<span class="tok-string">$1</span>')}else if(["js","mjs","json"].includes(ext)){escaped=escaped.replace(/(&quot;.*?&quot;|&#39;.*?&#39;|`[^`]*`)/g,'<span class="tok-string">$1</span>').replace(/\b(const|let|var|function|return|if|else|new|class|async|await|true|false|null|document|window)\b/g,'<span class="tok-key">$1</span>').replace(/\b(\d+)\b/g,'<span class="tok-number">$1</span>')}escaped=escaped.replace(/(\/\/.*)$/gm,'<span class="tok-comment">$1</span>');$("#highlightLayer").innerHTML=escaped+"\n";$("#highlightLayer").scrollTop=$("#codeEditor").scrollTop;$("#highlightLayer").scrollLeft=$("#codeEditor").scrollLeft}
+function updateCursor(){const e=$("#codeEditor"),before=e.value.slice(0,e.selectionStart),line=before.split("\n").length,col=before.length-before.lastIndexOf("\n");$("#cursorPosition").textContent=`Ln ${line}, Col ${col}`;if(tabs[activePath])tabs[activePath].cursor=e.selectionStart}
+function markDirty(){if(!activePath)return;tabs[activePath].content=$("#codeEditor").value;tabs[activePath].dirty=true;$("#saveStatus").textContent="UNSAVED";$("#saveBtn").disabled=false;renderTabs();updateEditor();clearTimeout(saveTimer);const changedPath=activePath;saveTimer=setTimeout(()=>saveOne(changedPath),850)}
+function saveOne(path){if(!tabs[path]||!fileByPath[path])return;const ok=callNative("writeFile",fileByPath[path],tabs[path].content);if(ok){tabs[path].dirty=false;if(path===activePath){$("#saveStatus").textContent="SAVED";$("#saveBtn").disabled=!Object.values(tabs).some(t=>t.dirty)}renderTabs();if(!buildingPreview&&outputMode==="preview"&&fileByPath["index.html"])buildPreview(true)}else toast("Could not save "+path)}
+function saveAll(){if(activePath&&tabs[activePath])tabs[activePath].content=$("#codeEditor").value;Object.keys(tabs).forEach(saveOne);toast("Changes saved to device")}
+$("#codeEditor").addEventListener("input",markDirty);
+$("#codeEditor").addEventListener("scroll",()=>{const p=$("#highlightLayer");p.scrollTop=$("#codeEditor").scrollTop;p.scrollLeft=$("#codeEditor").scrollLeft;$("#lineNumbers").scrollTop=$("#codeEditor").scrollTop;if(tabs[activePath])tabs[activePath].scrollTop=$("#codeEditor").scrollTop});
+$("#codeEditor").addEventListener("click",updateCursor);$("#codeEditor").addEventListener("keyup",updateCursor);
+$("#codeEditor").addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();const el=e.target;el.setRangeText("  ",el.selectionStart,el.selectionEnd,"end");markDirty()}if(e.key==="Enter"){const el=e.target,pos=el.selectionStart,line=el.value.slice(0,pos).split("\n").pop(),indent=(line.match(/^\s*/)||[""])[0];if(indent){e.preventDefault();el.setRangeText("\n"+indent,pos,el.selectionEnd,"end");markDirty()}}});
+function createFile(){const parent=dirByPath[selectedDir]||projectUri;modal(`<span class="eyebrow">NEW FILE</span><h2>Create a file</h2><p>Location: ${safeText(selectedDir||"Project root")}</p><label>FILE NAME</label><input id="newItemName" placeholder="example.html"><div class="modal-actions"><button class="btn-secondary" id="cancelNew">Cancel</button><button class="btn-primary" id="confirmNew">Create file</button></div>`);$("#cancelNew").onclick=closeModal;$("#confirmNew").onclick=()=>{const name=$("#newItemName").value.trim();if(!name||name==="."||name===".."||/[\\/]/.test(name)){toast("Enter a valid file name");return}const siblings=entries.filter(x=>(x.path.includes("/")?x.path.slice(0,x.path.lastIndexOf("/")):"")===selectedDir).map(x=>x.name);const finalName=uniqueName(name,siblings);const uri=callNative("createFile",parent,finalName,mimeFor(finalName));if(!uri){toast("Could not create file");return}closeModal();refreshTree();setTimeout(()=>openFile(selectedDir?selectedDir+"/"+finalName:finalName),100)}}
+function createFolder(){const parent=dirByPath[selectedDir]||projectUri;modal(`<span class="eyebrow">NEW FOLDER</span><h2>Create a folder</h2><p>Location: ${safeText(selectedDir||"Project root")}</p><label>FOLDER NAME</label><input id="newItemName" placeholder="assets"><div class="modal-actions"><button class="btn-secondary" id="cancelNew">Cancel</button><button class="btn-primary" id="confirmNew">Create folder</button></div>`);$("#cancelNew").onclick=closeModal;$("#confirmNew").onclick=()=>{const name=$("#newItemName").value.trim();if(!name||name.includes("/")){toast("Enter a valid folder name");return}const siblings=entries.filter(x=>(x.path.includes("/")?x.path.slice(0,x.path.lastIndexOf("/")):"")===selectedDir).map(x=>x.name);const finalName=uniqueName(name,siblings);const uri=callNative("createFolder",parent,finalName);if(!uri){toast("Could not create folder");return}closeModal();refreshTree();toast("Folder created")}}
+function resolvePath(from,rel){if(rel.startsWith("/")||rel.startsWith("http:")||rel.startsWith("https:")||rel.startsWith("data:")||rel.startsWith("#"))return rel;const base=from.includes("/")?from.slice(0,from.lastIndexOf("/")+1):"";const parts=(base+rel).split("/");const out=[];for(const p of parts){if(!p||p===".")continue;if(p==="..")out.pop();else out.push(p)}return out.join("/")}
+function buildPreview(silent=false){if(!fileByPath["index.html"]){if(!silent)toast("Project needs a root index.html to run");return}buildingPreview=true;saveAllQuiet();let html=callNative("readFile",fileByPath["index.html"]);html=html.replace(/<link\b([^>]*?)href=(["'])(.*?)\2([^>]*)>/gi,(all,before,q,href,after)=>{const path=resolvePath("index.html",href);if(!fileByPath[path])return all;const content=callNative("readFile",fileByPath[path]).replace(/<\/style/gi,"<\\/style");return `<style>${content}</style>`});html=html.replace(/<script\b([^>]*?)src=(["'])(.*?)\2([^>]*)>\s*<\/script>/gi,(all,before,q,src,after)=>{const path=resolvePath("index.html",src);if(!fileByPath[path])return all;const content=callNative("readFile",fileByPath[path]).replace(/<\/script/gi,"<\\/script");return `<script>${content}<\/script>`});const bridge=`<script>(function(){const send=(type,args)=>parent.postMessage({forgePreview:true,type,args:Array.from(args).map(x=>{try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}})},'*');['log','info','warn','error'].forEach(k=>{const old=console[k];console[k]=function(){send(k,arguments);old.apply(console,arguments)}});window.addEventListener('error',e=>send('error',[e.message+' ('+e.filename+':'+e.lineno+')']))})();<\/script>`;html=html.replace(/<head([^>]*)>/i,`<head$1>${bridge}`);$("#previewFrame").srcdoc=html;$("#consoleLog").innerHTML='<div class="console-empty">Preview started. Console output will appear here.</div>';buildingPreview=false;if(!silent){setPanel("preview");toast("Preview refreshed")}}
+function saveAllQuiet(){if(activePath&&tabs[activePath])tabs[activePath].content=$("#codeEditor").value;Object.keys(tabs).forEach(path=>{if(tabs[path].dirty)saveOne(path)})}
+window.addEventListener("message",e=>{if(!e.data?.forgePreview)return;const log=$("#consoleLog");if(log.querySelector(".console-empty"))log.innerHTML="";const row=document.createElement("div");row.className="console-line "+(e.data.type==="error"?"error":"");row.textContent=e.data.type.toUpperCase()+"  "+e.data.args.join(" ");log.appendChild(row)});
+function setPanel(name){outputMode=name;document.querySelectorAll(".output-tab").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));["preview","terminal","console"].forEach(n=>$("#"+n+"Content").classList.toggle("hidden",n!==name));persistUiState()}
+document.querySelectorAll(".output-tab").forEach(b=>b.onclick=()=>setPanel(b.dataset.panel));
+$("#saveBtn").onclick=saveAll;$("#runBtn").onclick=buildPreview;$("#newFileBtn").onclick=createFile;$("#newFolderBtn").onclick=createFolder;$("#refreshFiles").onclick=refreshTree;
+$("#projectMenu").onclick=()=>{modal(`<span class="eyebrow">PROJECT</span><h2>${safeText(projectName)}</h2><p>Project files are stored in the selected folder on your device.</p><div class="modal-actions"><button class="btn-secondary" id="removeProject">Remove from FORGE</button><button class="btn-primary" id="closeProject">Close</button></div>`);$("#removeProject").onclick=()=>{saveAllQuiet();callNative("forgetProject");project=null;projectUri="";projectName="";$("#drawerProjectName").textContent="Welcome Workspace";$("#drawerProjectPath").textContent="No project open";closeModal();showScreen("welcome");toast("Project removed from FORGE. Phone files were not deleted.")};$("#closeProject").onclick=closeModal};
+function openDrawer(){$("#drawer").classList.add("open");$("#drawerShade").classList.remove("hidden")}
+function closeDrawer(){$("#drawer").classList.remove("open");$("#drawerShade").classList.add("hidden")}
+$("#navOpen").onclick=openDrawer;$("#navClose").onclick=closeDrawer;$("#drawerShade").onclick=closeDrawer;
+document.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{const n=b.dataset.nav;closeDrawer();if(n==="projects"){saveAllQuiet();showScreen("welcome")}else if(n==="editor"){if(project)showScreen("workspace")}else if(n==="preview"){if(project){showScreen("workspace");buildPreview()}}else if(n==="terminal"||n==="console"){if(project){showScreen("workspace");setPanel(n)}}else if(n==="about")showAbout();else if(n==="settings")showSettings()});
+function showAbout(){modal(`<span class="eyebrow">APPLICATION INFORMATION</span><h2>FORGE</h2><div class="modal-version">0.2.0</div><div class="modal-info"><b>FORGE Android</b><br>Version name: 0.2.0<br>Version code: 2<br>Platform: Android 10 and newer<br>Build: 2</div><p>Local-first development workspace. Some execution and debugging capabilities are planned for later releases.</p>`)}
+function showSettings(){modal(`<span class="eyebrow">APPLICATION</span><h2>Settings</h2><div class="modal-info">Workspace files are stored in folders you select on your device. The last project reference and interface preferences are kept by FORGE. Android may require you to select a folder again after reinstalling the app.</div>`)}
+$("#aboutLink").onclick=showAbout;
+$("#createProjectBtn").onclick=pickNew;$("#openProjectBtn").onclick=pickOpen;
+document.querySelectorAll("[data-starter]").forEach(b=>b.onclick=()=>chooseStarter(b.dataset.starter));
+function toggleClass(c){$("#workspace").classList.toggle(c)}
+$("#collapseFiles").onclick=()=>{$("#workspace").classList.add("collapsed-files");$("#restoreFiles").classList.remove("hidden");persistUiState()};
+$("#restoreFiles").onclick=()=>{$("#workspace").classList.remove("collapsed-files","max-files");$("#restoreFiles").classList.add("hidden");persistUiState()};
+$("#collapseEditor").onclick=()=>{$("#workspace").classList.add("collapsed-editor");$("#restoreEditor").classList.remove("hidden");persistUiState()};
+$("#restoreEditor").onclick=()=>{$("#workspace").classList.remove("collapsed-editor","max-editor");$("#restoreEditor").classList.add("hidden");persistUiState()};
+$("#maximizeFiles").onclick=()=>{$("#workspace").classList.toggle("max-files");$("#workspace").classList.remove("max-editor","max-output","collapsed-editor","collapsed-files");$("#restoreFiles").classList.add("hidden");$("#restoreEditor").classList.add("hidden");persistUiState()};
+$("#collapseOutput").onclick=()=>{$("#workspace").classList.add("collapsed-output");persistUiState()};
+$("#verticalResize").onclick=()=>{if($("#workspace").classList.contains("collapsed-output")){$("#workspace").classList.remove("collapsed-output");$("#outputPanel").style.height="34%";persistUiState()}};
+$("#maximizeEditor").onclick=()=>{$("#workspace").classList.toggle("max-editor");$("#workspace").classList.remove("max-output","max-files","collapsed-files","collapsed-editor");$("#restoreFiles").classList.add("hidden");$("#restoreEditor").classList.add("hidden");persistUiState()};
+$("#maximizeOutput").onclick=()=>{$("#workspace").classList.toggle("max-output");$("#workspace").classList.remove("max-editor","max-files","collapsed-files","collapsed-editor");$("#restoreFiles").classList.add("hidden");$("#restoreEditor").classList.add("hidden");persistUiState()};
+function dragResize(el,move,axis="y"){let start=0;const down=e=>{e.preventDefault();start=axis==="x"?e.clientX:e.clientY;const onMove=ev=>{const pos=axis==="x"?ev.clientX:ev.clientY;move(pos-start);start=pos};const up=()=>{window.removeEventListener("pointermove",onMove);window.removeEventListener("pointerup",up);persistUiState()};window.addEventListener("pointermove",onMove);window.addEventListener("pointerup",up)};el.addEventListener("pointerdown",down)}
+dragResize($("#verticalResize"),dy=>{const out=$("#outputPanel");const h=Math.max(105,Math.min(window.innerHeight*.65,out.offsetHeight+dy));out.style.height=h+"px";out.style.maxHeight="65%"});
+dragResize($("#explorerResize"),dx=>{if($("#workspace").classList.contains("collapsed-files"))return;const panel=$("#filesPanel"),w=Math.max(90,Math.min(280,panel.offsetWidth+dx));panel.style.width=w+"px"},"x");
+window.saveBeforePause=()=>{saveAllQuiet()};
+window.handleForgeBack=()=>{if(!$("#modalShade").classList.contains("hidden")){closeModal();return}if($("#drawer").classList.contains("open")){closeDrawer();return}saveAllQuiet();callNative("exitApp",)};
+function init(){showScreen("welcome");try{const last=JSON.parse(callNative("lastProject",));if(last?.uri){if(callNative("folderExists",last.uri)){setProject(last.uri,last.name||"Project")}else projectMissing()}}catch(e){console.warn(e)}}
+window.onNativeReady=token=>{bridgeToken=token;init()};
