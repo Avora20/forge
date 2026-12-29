@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a101d">
+<title>FORGE</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-label="FORGE logo">
+        <svg viewBox="0 0 54 42" role="img" aria-hidden="true">
+          <path d="M14 6H5v30h9M40 6h9v30h-9" fill="none" stroke="#f5f7fb" stroke-width="3.4" stroke-linecap="square"/>
+          <path d="M20 12h18M20 30h18" fill="none" stroke="#36c78a" stroke-width="3.5" stroke-linecap="square"/>
+          <path d="M19 28L35 10" fill="none" stroke="#4d8dff" stroke-width="4" stroke-linecap="square"/>
+        </svg>
+      </div>
+      <div><strong>FORGE</strong><small>BUILD WORKSPACE</small></div>
+    </div>
+    <div class="top-actions">
+      <span class="offline"><i></i> LOCAL</span>
+      <button id="saveBtn" class="save-btn">Save</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="projectbar">
+      <div><span class="eyebrow">WORKSPACE / PROJECT</span><h1>Starter Project</h1></div>
+      <button class="icon-btn" id="projectMenu" aria-label="Project options">•••</button>
+    </section>
+
+    <section class="workarea">
+      <aside class="files-panel">
+        <div class="panel-heading"><span>EXPLORER</span><button id="newFileBtn" title="Add file">＋</button></div>
+        <div class="file-list" id="fileList">
+          <button class="file active" data-file="index.html"><b class="file-icon html">H</b>index.html</button>
+          <button class="file" data-file="styles.css"><b class="file-icon css">C</b>styles.css</button>
+          <button class="file" data-file="app.js"><b class="file-icon js">J</b>app.js</button>
+        </div>
+        <div class="explorer-note">PROJECT FILES<br><span>Stored on this device</span></div>
+      </aside>
+
+      <section class="editor-panel">
+        <div class="tabbar"><div class="tab active" id="activeTab">index.html <span>×</span></div><span class="dirty" id="dirtyMark"></span></div>
+        <div class="editor-toolbar"><span id="languageLabel">HTML</span><span>EDIT MODE</span></div>
+        <textarea id="codeEditor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor"></textarea>
+        <div class="editor-footer"><span id="lineCount">1 line</span><span>UTF-8&nbsp; · &nbsp;LOCAL</span></div>
+      </section>
+    </section>
+
+    <section class="output-panel" id="outputPanel">
+      <div class="output-head">
+        <div class="output-tabs">
+          <button class="output-tab active" data-panel="preview">Preview</button>
+          <button class="output-tab" data-panel="terminal">Terminal</button>
+          <button class="output-tab" data-panel="console">Console</button>
+        </div>
+        <button class="run-btn" id="runBtn">▶ Run</button>
+      </div>
+      <div class="panel-content" id="previewContent"><iframe id="previewFrame" title="Live preview"></iframe></div>
+      <div class="panel-content hidden" id="terminalContent">
+        <div class="terminal-intro"><span class="prompt">forge@local:~$</span> <span>Terminal engine is not connected yet.</span><br><span class="muted">This panel is reserved for the local execution phase.</span></div>
+      </div>
+      <div class="panel-content hidden" id="consoleContent">
+        <div class="terminal-intro"><span class="muted">Console output will appear here when execution diagnostics are implemented.</span></div>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
