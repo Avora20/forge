@@ -1,11 +1,11 @@
-# FORGE 0.2.0 — Android Workspace Foundation
+# FORGE 0.2.1 — Android Workspace Foundation
 
 FORGE is a local-first Android development workspace. This release builds on the 0.1.0 Android/WebView foundation and introduces a real user-selected project-folder workflow through Android's Storage Access Framework (SAF).
 
 ## Release identity
 
 - Product: FORGE Android
-- Version name: `0.2.0`
+- Version name: `0.2.1`
 - Version code: `2`
 - Build label: `build-2`
 - Application ID: `com.codecraft.forge`
@@ -17,7 +17,7 @@ FORGE is a local-first Android development workspace. This release builds on the
 
 The About screen and navigation drawer display the version. The Android package metadata also carries version name and version code.
 
-## Included in 0.2.0
+## Included in 0.2.1
 
 ### Welcome workspace and projects
 - First launch opens an empty Welcome Workspace; FORGE does not create a project automatically.
@@ -79,10 +79,10 @@ The workflow at `.github/workflows/android-build.yml` builds a debug APK on push
 1. Push the project contents to the repository root.
 2. Open GitHub Actions.
 3. Run **FORGE Android Build**, or push a commit to `main`.
-4. Download the artifact named `FORGE-0.2.0-build-2`.
-5. Install `FORGE-0.2.0-build-2.apk` on an Android 10+ device.
+4. Download the artifact named `FORGE-0.2.1-build-2`.
+5. Install `FORGE-0.2.1-build-2.apk` on an Android 10+ device.
 
-For another build of the same release, increment `versionCode` and the build label so APKs remain distinguishable. Keep `versionName` at `0.2.0` until the next release.
+For another build of the same release, increment `versionCode` and the build label so APKs remain distinguishable. Keep `versionName` at `0.2.1` until the next release.
 
 ## Validation still required
 

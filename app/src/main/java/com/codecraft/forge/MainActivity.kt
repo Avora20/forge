@@ -11,6 +11,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -168,6 +169,15 @@ class MainActivity : Activity() {
             } catch (_: Exception) { "" }
         }
 
+        @JavascriptInterface fun readFileBase64(token: String, uriText: String): String {
+            if (!authorized(token)) return ""
+            return try {
+                contentResolver.openInputStream(Uri.parse(uriText))?.use { stream ->
+                    Base64.encodeToString(stream.readBytes(), Base64.NO_WRAP)
+                } ?: ""
+            } catch (_: Exception) { "" }
+        }
+
         @JavascriptInterface fun writeFile(token: String, uriText: String, content: String): Boolean {
             if (!authorized(token)) return false
             return try {
@@ -194,8 +204,8 @@ class MainActivity : Activity() {
             runOnUiThread { finish() }
         }
 
-        @JavascriptInterface fun versionName(): String = "0.2.0"
-        @JavascriptInterface fun versionCode(): Int = 2
+        @JavascriptInterface fun versionName(): String = "0.2.1"
+        @JavascriptInterface fun versionCode(): Int = 3
     }
 
     private fun authorized(token: String): Boolean = token == bridgeToken
