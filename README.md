@@ -6,8 +6,8 @@ FORGE is a local-first Android development workspace. This release builds on the
 
 - Product: FORGE Android
 - Version name: `0.2.1`
-- Version code: `2`
-- Build label: `build-2`
+- Version code: `4`
+- Build label: `build-4`
 - Application ID: `com.codecraft.forge`
 - Minimum Android: Android 10 (API 29)
 - Compile/target SDK: 35
@@ -25,6 +25,7 @@ The About screen and navigation drawer display the version. The Android package 
 - New projects are created as named folders inside a user-selected storage location.
 - Duplicate project folder names receive the next available suffix (`My Website`, `My Website-1`, `My Website-2`, ...).
 - The last opened project is restored on the next launch when its folder remains accessible.
+- A recent-project list allows previously opened folders to be selected again or removed from the list without deleting phone files.
 - Project files remain in the user-selected phone storage folder, not WebView localStorage or app-private project storage.
 - Removing a project from FORGE clears its project reference only; it does not delete the phone folder.
 - If a previously opened folder is unavailable, FORGE reports “Project folder not found” and asks the user to select another folder.
@@ -46,6 +47,8 @@ Starter projects are copied into a new user-selected project folder. The embedde
 - Unsaved indicators and debounced automatic saving to the selected device file, plus a manual Save action.
 - Root `index.html` is the default preview entry point.
 - Preview in the lower panel, with Preview / Terminal / Console views.
+- Full HTML documents retain their document head and metadata. Local external scripts are inlined while preserving script attributes such as `type="module"`; relative imports inside modules still require a future bundling step.
+- Large documents switch to plain-text rendering above the highlighting threshold to avoid repeated expensive syntax-colouring passes.
 - Explorer width and lower-panel height can be resized; explorer and output can be collapsed; editor and output can be maximised.
 - Basic language labels, line numbers, lightweight token colouring, indentation and tab insertion.
 - Navigation drawer and About/version information.
@@ -79,19 +82,22 @@ The workflow at `.github/workflows/android-build.yml` builds a debug APK on push
 1. Push the project contents to the repository root.
 2. Open GitHub Actions.
 3. Run **FORGE Android Build**, or push a commit to `main`.
-4. Download the artifact named `FORGE-0.2.1-build-2`.
-5. Install `FORGE-0.2.1-build-2.apk` on an Android 10+ device.
+4. Download the artifact named `FORGE-0.2.1-build-4`.
+5. Install `FORGE-0.2.1-build-4.apk` on an Android 10+ device.
 
 For another build of the same release, increment `versionCode` and the build label so APKs remain distinguishable. Keep `versionName` at `0.2.1` until the next release.
 
 ## Validation still required
 
-The source ZIP has been statically checked for JavaScript syntax and archive integrity. A complete Android Gradle build and on-device SAF validation must run through GitHub Actions and on the target Huawei device. In particular, test:
+The source has been statically checked for JavaScript syntax and whitespace errors. A complete Android Gradle build and on-device SAF validation must run through GitHub Actions and on the target Huawei device. In particular, test:
 - Create a blank project in a user-selected folder.
 - Create/open nested folders and files.
-- Reopen the last project after app restart.
+- Reopen the last project after app restart and select older entries from Recent Projects
+- Verify a selected nested folder remains the creation destination after collapsing the explorer and returning to FORGE.
 - Remove a project from FORGE and verify its phone folder remains.
 - Move/delete a project folder outside FORGE and verify “Project folder not found”.
 - Starter project copy, file autosave, rename and delete.
 - Explorer scrolling and lower panel anchoring with many files.
+- Full-document HTML metadata and `type="module"` scripts; check module imports separately
+- Paste a document longer than 224 lines and verify complete content and horizontal scrolling
 - Preview paths, resizing, collapse/maximise and navigation state.

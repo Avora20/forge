@@ -78,7 +78,25 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun rememberProject(token: String, uri: String, name: String) {
             if (!authorized(token)) return
-            prefs.edit().putString("project_uri", uri).putString("project_name", name).apply()
+            val recent = readRecentProjects().filterNot { it.optString("uri") == uri }
+            recent.add(0, JSONObject().put("uri", uri).put("name", name).put("lastOpened", System.currentTimeMillis()))
+            while (recent.size > 12) recent.removeAt(recent.lastIndex)
+            prefs.edit().putString("project_uri", uri).putString("project_name", name)
+                .putString("recent_projects", JSONArray(recent).toString()).apply()
+        }
+
+        @JavascriptInterface fun recentProjects(token: String): String {
+            if (!authorized(token)) return "[]"
+            return JSONArray(readRecentProjects()).toString()
+        }
+
+        @JavascriptInterface fun removeRecentProject(token: String, uri: String) {
+            if (!authorized(token)) return
+            val recent = readRecentProjects().filterNot { it.optString("uri") == uri }
+            prefs.edit().putString("recent_projects", JSONArray(recent).toString()).apply()
+            if (prefs.getString("project_uri", null) == uri) {
+                prefs.edit().remove("project_uri").remove("project_name").apply()
+            }
         }
 
         @JavascriptInterface fun forgetProject(token: String) {
@@ -129,37 +147,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun listChildren(token: String, parentUriText: String): String {
             if (!authorized(token)) return "[]"
-            val result = JSONArray()
-            try {
-                val parent = asDocumentUri(Uri.parse(parentUriText))
-                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
-                    parent, DocumentsContract.getDocumentId(parent)
-                )
-                contentResolver.query(childrenUri,
-                    arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        DocumentsContract.Document.COLUMN_MIME_TYPE,
-                        DocumentsContract.Document.COLUMN_FLAGS),
-                    null, null, DocumentsContract.Document.COLUMN_DISPLAY_NAME + " ASC"
-                )?.use { cursor ->
-                    val idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-                    val nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
-                    val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
-                    val flagsCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
-                    while (cursor.moveToNext()) {
-                        val id = cursor.getString(idCol)
-                        val name = cursor.getString(nameCol) ?: "Unnamed"
-                        val mime = cursor.getString(mimeCol) ?: ""
-                        val child = DocumentsContract.buildDocumentUriUsingTree(parent, id)
-                        result.put(JSONObject().put("uri", child.toString())
-                            .put("name", name)
-                            .put("dir", mime == DocumentsContract.Document.MIME_TYPE_DIR)
-                            .put("mime", mime)
-                            .put("flags", if (flagsCol >= 0) cursor.getInt(flagsCol) else 0))
-                    }
-                }
-            } catch (_: Exception) {}
-            return result.toString()
+            return queryChildren(parentUriText).optJSONArray("items")?.toString() ?: "[]"
+        }
+
+        @JavascriptInterface fun listChildrenResult(token: String, parentUriText: String): String {
+            if (!authorized(token)) return JSONObject().put("items", JSONArray()).put("error", "Bridge authorization failed").toString()
+            return queryChildren(parentUriText).toString()
         }
 
         @JavascriptInterface fun readFile(token: String, uriText: String): String {
@@ -199,13 +192,91 @@ class MainActivity : Activity() {
             return try { DocumentsContract.deleteDocument(contentResolver, Uri.parse(uriText)) } catch (_: Exception) { false }
         }
 
+        @JavascriptInterface fun deleteTree(token: String, uriText: String): Boolean {
+            if (!authorized(token)) return false
+            return try { this@MainActivity.deleteDocumentTree(uriText) } catch (_: Exception) { false }
+        }
+
         @JavascriptInterface fun exitApp(token: String) {
             if (!authorized(token)) return
             runOnUiThread { finish() }
         }
 
         @JavascriptInterface fun versionName(): String = "0.2.1"
-        @JavascriptInterface fun versionCode(): Int = 3
+        @JavascriptInterface fun versionCode(): Int = 4
+    }
+
+
+    private fun readRecentProjects(): MutableList<JSONObject> {
+        val result = mutableListOf<JSONObject>()
+        try {
+            val array = JSONArray(prefs.getString("recent_projects", "[]") ?: "[]")
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                if (item.optString("uri").isNotBlank()) result.add(item)
+            }
+        } catch (_: Exception) {}
+        return result
+    }
+
+    private fun queryChildren(parentUriText: String): JSONObject {
+        val result = JSONArray()
+        return try {
+            val selected = Uri.parse(parentUriText)
+            val authority = selected.authority ?: throw IllegalArgumentException("Folder URI has no storage provider")
+            val treeId = DocumentsContract.getTreeDocumentId(selected)
+            val treeUri = DocumentsContract.buildTreeDocumentUri(authority, treeId)
+            val documentId = if (selected.pathSegments.contains("document")) {
+                DocumentsContract.getDocumentId(selected)
+            } else treeId
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
+            contentResolver.query(childrenUri,
+                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_FLAGS),
+                null, null, DocumentsContract.Document.COLUMN_DISPLAY_NAME + " COLLATE NOCASE ASC"
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                val flagsCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS)
+                if (idCol < 0 || nameCol < 0 || mimeCol < 0) {
+                    throw IllegalStateException("Storage provider returned incomplete folder information")
+                }
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(idCol) ?: continue
+                    val name = cursor.getString(nameCol) ?: "Unnamed"
+                    val mime = cursor.getString(mimeCol) ?: ""
+                    val child = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+                    result.put(JSONObject().put("uri", child.toString())
+                        .put("name", name)
+                        .put("dir", mime == DocumentsContract.Document.MIME_TYPE_DIR)
+                        .put("mime", mime)
+                        .put("flags", if (flagsCol >= 0) cursor.getInt(flagsCol) else 0))
+                }
+            } ?: throw IllegalStateException("Storage provider did not return a folder listing")
+            JSONObject().put("items", result).put("error", "")
+        } catch (e: Exception) {
+            JSONObject().put("items", result).put("error", e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private fun deleteDocumentTree(uriText: String): Boolean {
+        val uri = Uri.parse(uriText)
+        return try {
+            val listing = queryChildren(uriText)
+            if (listing.optString("error").isNotEmpty()) return false
+            val children = listing.optJSONArray("items") ?: JSONArray()
+            for (i in 0 until children.length()) {
+                val child = children.optJSONObject(i) ?: continue
+                val childUri = child.optString("uri")
+                val deleted = if (child.optBoolean("dir")) deleteDocumentTree(childUri)
+                    else DocumentsContract.deleteDocument(contentResolver, Uri.parse(childUri))
+                if (!deleted) return false
+            }
+            DocumentsContract.deleteDocument(contentResolver, uri)
+        } catch (_: Exception) { false }
     }
 
     private fun authorized(token: String): Boolean = token == bridgeToken
