@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a101d">
-<title>FORGE 0.2.1</title>
+<title>FORGE 0.2.2</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="app-shell">
 <header class="topbar">
-  <button class="brand" id="navOpen" aria-label="Open navigation">
+  <button class="hamburger-btn" id="navOpen" aria-label="Open navigation"><span></span><span></span><span></span></button>
+  <div class="brand" aria-label="FORGE Build Workspace">
     <span class="mark"><svg viewBox="0 0 54 42" role="img" aria-label="FORGE logo"><path d="M14 5H5v32h9M40 5h9v32h-9" fill="none" stroke="#f5f7fb" stroke-width="3.5" stroke-linecap="square"/><path d="M19 13h19M19 29h19" fill="none" stroke="#36c78a" stroke-width="3.8" stroke-linecap="square"/><path d="M19 29L35 12" fill="none" stroke="#4d8dff" stroke-width="4.2" stroke-linecap="square"/></svg></span>
     <span><strong>FORGE</strong><small>BUILD WORKSPACE</small></span>
-  </button>
+  </div>
   <div class="top-actions"><span class="local-pill"><i></i> LOCAL</span><button id="saveBtn" class="save-btn" disabled>Save</button></div>
 </header>
 
@@ -56,7 +57,7 @@
   </div>
   <div class="vertical-resize" id="verticalResize"></div>
   <section class="output-panel" id="outputPanel">
-    <div class="output-head"><div class="output-tabs"><button class="output-tab active" data-panel="preview">Preview</button><button class="output-tab" data-panel="terminal">Terminal</button><button class="output-tab" data-panel="console">Console</button></div><div class="output-controls"><button class="panel-control" id="collapseOutput" title="Collapse panel">⌄</button><button class="panel-control" id="maximizeOutput" title="Maximise panel">□</button><button class="run-btn" id="runBtn">▶ Run</button></div></div>
+    <div class="output-head" id="outputHead"><div class="output-tabs"><button class="output-tab active" data-panel="preview">Preview</button><button class="output-tab" data-panel="terminal">Terminal</button><button class="output-tab" data-panel="console">Console</button></div><div class="output-controls"><button class="panel-control" id="collapseOutput" title="Collapse panel">⌄</button><button class="panel-control" id="maximizeOutput" title="Maximise panel">□</button><button class="run-btn" id="runBtn">▶ Run</button></div></div>
     <div class="panel-content" id="previewContent"><iframe id="previewFrame" title="Live preview" sandbox="allow-scripts allow-forms"></iframe></div>
     <div class="panel-content hidden" id="terminalContent"><div class="empty-panel"><span class="empty-symbol">$_</span><b>Terminal runtime not included yet</b><p>FORGE will add real local command execution in a later runtime milestone. This is not a simulated terminal.</p></div></div>
     <div class="panel-content hidden" id="consoleContent"><div id="consoleLog" class="console-log"><div class="console-empty">Run your project to see browser output and errors here.</div></div></div>
@@ -70,9 +71,11 @@
   <nav class="drawer-nav">
     <span class="nav-label">WORKSPACE</span>
     <button data-nav="projects">▦ <span>Projects</span></button><button data-nav="editor">⌘ <span>Editor</span></button><button data-nav="preview">▷ <span>Run &amp; Preview</span></button><button data-nav="terminal">$_ <span>Terminal</span></button><button data-nav="console">◉ <span>Console &amp; Problems</span></button>
+    <span class="nav-label">DEVELOPMENT</span>
+    <button data-nav="explorer">▤ <span>Project Explorer</span></button><button data-nav="languages">⌘ <span>Languages &amp; Runtimes</span></button><button data-nav="packages">▧ <span>Packages</span></button><button data-nav="version-control">⑂ <span>Version Control</span></button>
     <span class="nav-label">APPLICATION</span><button data-nav="settings">⚙ <span>Settings</span></button><button data-nav="about">ⓘ <span>About FORGE</span></button>
   </nav>
-  <div class="drawer-foot"><span>FORGE ANDROID</span><b>VERSION 0.2.1 · BUILD 4</b></div>
+  <div class="drawer-foot"><span>FORGE ANDROID</span><b>VERSION 0.2.2 · BUILD 5</b></div>
 </aside>
 
 <div id="modalShade" class="modal-shade hidden"><div class="modal" role="dialog" aria-modal="true"><button class="modal-close" id="modalClose">×</button><div id="modalBody"></div></div></div>

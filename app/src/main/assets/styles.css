@@ -30,3 +30,11 @@ body.keyboard-open .topbar{display:none}body.keyboard-open .projectbar{height:34
 
 /* Long lines scroll inside the editor viewport rather than expanding the panel. */
 .code-area{overflow:hidden;min-width:0}.code-area pre,.code-area textarea{width:100%;min-width:100%;max-width:100%;white-space:pre;overflow-wrap:normal;word-break:normal}.code-area textarea{overflow:auto;touch-action:pan-x pan-y}.code-area pre{overflow:hidden;pointer-events:none}
+
+/* FORGE 0.2.2 workspace interaction corrections */
+.hamburger-btn{width:32px;height:34px;flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border:0;border-radius:7px;background:transparent;padding:5px;margin-right:5px}
+.hamburger-btn span{display:block;width:18px;height:2px;border-radius:2px;background:#b8c8dc}
+.topbar{justify-content:flex-start}.brand{pointer-events:none}.top-actions{margin-left:auto}
+.file-row-wrap{display:flex;align-items:center;min-width:0;position:relative}.file-row-wrap .file-row{flex:1;min-width:0;width:0}.file-item-menu{width:25px;min-width:25px;height:30px;border:0;border-radius:5px;background:transparent;color:#8297b3;font-size:17px;line-height:1}.file-item-menu:active,.file-item-menu:hover{background:#203651;color:#fff}
+.item-action-list{display:flex;flex-direction:column;gap:6px;margin-top:14px}.menu-action{width:100%;text-align:left;padding:11px 12px;border:1px solid #304762;border-radius:8px;background:#172840;color:#d3deec;font-size:11px}.menu-action.danger{color:#ffaaaa;border-color:#6b3d48}
+.collapsed-output .output-panel{height:42px!important;min-height:42px!important;max-height:42px!important}.collapsed-output .output-panel .panel-content{display:none!important}.collapsed-output .output-head{border-bottom:0}.max-output .workspace-body{display:none}.max-output .output-panel{height:auto!important;min-height:0;max-height:none;flex:1}.max-output .output-head{height:42px;flex:none}
