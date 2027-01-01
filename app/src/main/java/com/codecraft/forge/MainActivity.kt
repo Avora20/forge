@@ -374,10 +374,10 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun versionName(): String = "0.2.2"
+        fun versionName(): String = "0.2.3"
 
         @JavascriptInterface
-        fun versionCode(): Int = 5
+        fun versionCode(): Int = 6
     }
 
     private fun readRecentProjects(): MutableList<JSONObject> {

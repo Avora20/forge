@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a101d">
-<title>FORGE 0.2.2</title>
+<title>FORGE 0.2.3</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
     <span class="mark"><svg viewBox="0 0 54 42" role="img" aria-label="FORGE logo"><path d="M14 5H5v32h9M40 5h9v32h-9" fill="none" stroke="#f5f7fb" stroke-width="3.5" stroke-linecap="square"/><path d="M19 13h19M19 29h19" fill="none" stroke="#36c78a" stroke-width="3.8" stroke-linecap="square"/><path d="M19 29L35 12" fill="none" stroke="#4d8dff" stroke-width="4.2" stroke-linecap="square"/></svg></span>
     <span><strong>FORGE</strong><small>BUILD WORKSPACE</small></span>
   </div>
-  <div class="top-actions"><span class="local-pill"><i></i> LOCAL</span><button id="saveBtn" class="save-btn" disabled>Save</button></div>
+  <div class="top-actions"><span class="local-pill"><i></i> LOCAL</span><button class="mini-btn hidden" id="restoreFiles">SHOW EXPLORER</button><button class="mini-btn hidden" id="restoreEditor">SHOW EDITOR</button><button id="saveBtn" class="save-btn" disabled>Save</button></div>
 </header>
 
 <section id="welcome" class="welcome screen">
@@ -40,10 +40,9 @@
 </section>
 
 <section id="workspace" class="workspace screen hidden">
-  <div class="projectbar"><div class="project-ident"><span class="eyebrow">WORKSPACE / PROJECT</span><h1 id="projectName">Project</h1></div><div class="project-actions"><button class="mini-btn hidden" id="restoreFiles">SHOW EXPLORER</button><button class="mini-btn hidden" id="restoreEditor">SHOW EDITOR</button><button class="mini-btn" id="newFileBtn" title="New file">＋ FILE</button><button class="mini-btn" id="newFolderBtn" title="New folder">＋ FOLDER</button><button class="icon-btn" id="projectMenu" aria-label="Project options">•••</button></div></div>
   <div class="workspace-body" id="workspaceBody">
     <aside class="files-panel" id="filesPanel">
-      <div class="panel-heading"><span>EXPLORER</span><div><button id="maximizeFiles" title="Maximise explorer">□</button><button id="collapseFiles" title="Collapse explorer">‹</button></div></div>
+      <div class="panel-heading"><div class="explorer-project"><strong id="projectName">Project</strong><button class="mini-btn" id="newFileBtn" title="New root file">＋ FILE</button><button class="mini-btn" id="newFolderBtn" title="New root folder">＋ FOLDER</button><button class="icon-btn" id="projectMenu" aria-label="Project options">•••</button></div><div class="explorer-panel-actions"><button id="maximizeFiles" title="Maximise explorer">□</button><button id="collapseFiles" title="Collapse explorer">‹</button></div></div>
       <div class="file-list" id="fileList"></div>
       <div class="explorer-foot"><span id="fileCount">0 ITEMS</span><button id="refreshFiles" title="Refresh">↻</button></div>
     </aside>
@@ -75,7 +74,7 @@
     <button data-nav="explorer">▤ <span>Project Explorer</span></button><button data-nav="languages">⌘ <span>Languages &amp; Runtimes</span></button><button data-nav="packages">▧ <span>Packages</span></button><button data-nav="version-control">⑂ <span>Version Control</span></button>
     <span class="nav-label">APPLICATION</span><button data-nav="settings">⚙ <span>Settings</span></button><button data-nav="about">ⓘ <span>About FORGE</span></button>
   </nav>
-  <div class="drawer-foot"><span>FORGE ANDROID</span><b>VERSION 0.2.2 · BUILD 5</b></div>
+  <div class="drawer-foot"><span>FORGE ANDROID</span><b>VERSION 0.2.3 · BUILD 6</b></div>
 </aside>
 
 <div id="modalShade" class="modal-shade hidden"><div class="modal" role="dialog" aria-modal="true"><button class="modal-close" id="modalClose">×</button><div id="modalBody"></div></div></div>
