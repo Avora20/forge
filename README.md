@@ -1,13 +1,13 @@
-# FORGE 0.2.1 — Android Workspace Foundation
+# FORGE 0.2.3 — Android Workspace Foundation
 
 FORGE is a local-first Android development workspace. This release builds on the 0.1.0 Android/WebView foundation and introduces a real user-selected project-folder workflow through Android's Storage Access Framework (SAF).
 
 ## Release identity
 
 - Product: FORGE Android
-- Version name: `0.2.1`
-- Version code: `4`
-- Build label: `build-4`
+- Version name: `0.2.3`
+- Version code: `6`
+- Build label: `build-6`
 - Application ID: `com.codecraft.forge`
 - Minimum Android: Android 10 (API 29)
 - Compile/target SDK: 35
@@ -17,7 +17,7 @@ FORGE is a local-first Android development workspace. This release builds on the
 
 The About screen and navigation drawer display the version. The Android package metadata also carries version name and version code.
 
-## Included in 0.2.1
+## Included in 0.2.3
 
 ### Welcome workspace and projects
 - First launch opens an empty Welcome Workspace; FORGE does not create a project automatically.
@@ -66,7 +66,7 @@ Starter projects are copied into a new user-selected project folder. The embedde
 This is a meaningful workspace foundation, not yet a full IDE.
 
 - The editor includes lightweight in-app highlighting and line numbers; it is not CodeMirror/Monaco and does not yet provide full language intelligence, bracket matching, advanced refactoring or language-server support.
-- The preview combines root HTML with local linked CSS and JavaScript files. It is an embedded preview, not yet a full local development server. Other asset types and complex URL/path cases may need additional support.
+- The preview combines project HTML with local linked CSS, classic JavaScript and supported JavaScript modules. It is an embedded preview, not a full local development server. External network resources still depend on connectivity and browser policy; complex module graphs and URL/path cases may need additional support.
 - The Terminal view explicitly identifies that a real process runtime is not included. It is not a simulated shell.
 - Console captures basic browser console messages and runtime errors from the preview. There is no breakpoint debugger, call stack or variable inspector yet.
 - Python, PHP, TypeScript/TSX, React, SQL, Node.js/npm and Git execution are not included in this release. Syntax recognition alone must not be interpreted as runtime support.
@@ -82,22 +82,20 @@ The workflow at `.github/workflows/android-build.yml` builds a debug APK on push
 1. Push the project contents to the repository root.
 2. Open GitHub Actions.
 3. Run **FORGE Android Build**, or push a commit to `main`.
-4. Download the artifact named `FORGE-0.2.1-build-4`.
-5. Install `FORGE-0.2.1-build-4.apk` on an Android 10+ device.
+4. Download the artifact named `FORGE-0.2.3-build-6`.
+5. Install `FORGE-0.2.3-build-6.apk` on an Android 10+ device.
 
-For another build of the same release, increment `versionCode` and the build label so APKs remain distinguishable. Keep `versionName` at `0.2.1` until the next release.
+For another build of the same release, increment `versionCode` and the build label so APKs remain distinguishable. Keep `versionName` at `0.2.3` for this release.
+
+## 0.2.3 focused validation status
+
+The source changes implement the five scoped corrections. In the inspected preview code, local external module entrypoints were converted to `data:` URLs inside a sandboxed `srcdoc` iframe; this release inserts those entrypoints as inline module scripts instead. That removes the entry-module URL fetch path, but the diagnosis and behavior still require Android runtime validation. The Explorer now owns project actions and explicit root creation; drag handling uses pointer capture and cancellation cleanup; editor layers have an additional `4ch` right inset while retaining horizontal overflow. These are source-level corrections, not proof of Android runtime behavior.
 
 ## Validation still required
 
-The source has been statically checked for JavaScript syntax and whitespace errors. A complete Android Gradle build and on-device SAF validation must run through GitHub Actions and on the target Huawei device. In particular, test:
-- Create a blank project in a user-selected folder.
-- Create/open nested folders and files.
-- Reopen the last project after app restart and select older entries from Recent Projects
-- Verify a selected nested folder remains the creation destination after collapsing the explorer and returning to FORGE.
-- Remove a project from FORGE and verify its phone folder remains.
-- Move/delete a project folder outside FORGE and verify “Project folder not found”.
-- Starter project copy, file autosave, rename and delete.
-- Explorer scrolling and lower panel anchoring with many files.
-- Full-document HTML metadata and `type="module"` scripts; check module imports separately
-- Paste a document longer than 224 lines and verify complete content and horizontal scrolling
-- Preview paths, resizing, collapse/maximise and navigation state.
+Static checks completed for this source package: `node --check` on `app.js`, Android XML well-formedness checks, unique HTML ID checks, and a clean patch-application check against the uploaded source archive. An Android Gradle build and device runtime checks have not been completed. Android runtime behavior has not been verified until an APK is built and installed. The five acceptance tests are:
+1. Verify inline, external and module JavaScript in a non-starter project.
+2. Verify lower-panel dragging up and down.
+3. Verify root file and folder creation in an existing project.
+4. Create a new project and verify root file and folder creation.
+5. Verify the editor's right-side spacing.

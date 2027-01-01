@@ -33,12 +33,12 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: Name APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk FORGE-0.2.2-build-5.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk FORGE-0.2.3-build-6.apk
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: FORGE-0.2.2-build-5
-          path: FORGE-0.2.2-build-5.apk
+          name: FORGE-0.2.3-build-6
+          path: FORGE-0.2.3-build-6.apk
           if-no-files-found: error
           retention-days: 14
