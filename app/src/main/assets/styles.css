@@ -53,3 +53,38 @@ body.keyboard-open .topbar{display:none}body.keyboard-open .projectbar{height:34
 .vertical-resize{touch-action:none;cursor:row-resize;user-select:none;-webkit-user-select:none}
 .explorer-resize{touch-action:none;user-select:none;-webkit-user-select:none}
 @media(max-width:520px){.panel-heading{min-height:52px}.explorer-project{gap:3px}.explorer-project strong{font-size:9px;max-width:100%}.explorer-project .mini-btn{font-size:6px;padding:5px 4px}}
+
+/* FORGE: larger resize touch targets */
+.vertical-resize {
+  height: 14px;
+  flex: none;
+  position: relative;
+  z-index: 3;
+  touch-action: none;
+  cursor: row-resize;
+  background: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 5px,
+    #26364e 5px,
+    #26364e 9px,
+    transparent 9px
+  );
+}
+
+.explorer-resize {
+  width: 14px;
+  flex: none;
+  position: relative;
+  z-index: 3;
+  touch-action: none;
+  cursor: col-resize;
+  background: linear-gradient(
+    to right,
+    transparent 0,
+    transparent 5px,
+    #26364e 5px,
+    #26364e 9px,
+    transparent 9px
+  );
+}
