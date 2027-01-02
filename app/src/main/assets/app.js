@@ -156,11 +156,206 @@ function uiStateKey(){return "forge-ui-v2:"+projectUri}
 function isExpandedDirectory(path){const expanded=new Set(JSON.parse(sessionStorage.getItem("forge-expanded")||'[""]'));if(!expanded.has(path))return false;let parent="";const parts=path.split("/");for(let i=0;i<parts.length-1;i++){parent=parent?parent+"/"+parts[i]:parts[i];if(!expanded.has(parent))return false}return true}
 function persistUiState(){if(!projectUri)return;try{localStorage.setItem(uiStateKey(),JSON.stringify({tabs:Object.keys(tabs),tabStates:Object.fromEntries(Object.entries(tabs).map(([path,t])=>[path,{cursor:t.cursor||0,scrollTop:t.scrollTop||0,scrollLeft:t.scrollLeft||0}])),activePath,selectedDir,outputMode,collapsedFiles:$("#workspace").classList.contains("collapsed-files"),collapsedEditor:$("#workspace").classList.contains("collapsed-editor"),collapsedOutput:$("#workspace").classList.contains("collapsed-output"),maxEditor:$("#workspace").classList.contains("max-editor"),maxOutput:$("#workspace").classList.contains("max-output"),maxFiles:$("#workspace").classList.contains("max-files"),explorerWidth:$("#filesPanel").style.width,outputHeight:$("#outputPanel").style.height}))}catch(_){}}
 function restoreUiState(){let state=null;try{state=JSON.parse(localStorage.getItem(uiStateKey())||"null")}catch(_){}if(!state){if(fileByPath["index.html"])openFile("index.html");else if(Object.keys(fileByPath).length)openFile(Object.keys(fileByPath)[0]);return}tabs={};(state.tabs||[]).forEach(path=>{if(fileByPath[path]){const saved=state.tabStates?.[path]||{};tabs[path]={content:callNative("readFile",fileByPath[path]),dirty:false,cursor:saved.cursor||0,scrollTop:saved.scrollTop||0,scrollLeft:saved.scrollLeft||0}}});selectedDir=state.selectedDir&&dirByPath[state.selectedDir]&&isExpandedDirectory(state.selectedDir)?state.selectedDir:"";activePath=fileByPath[state.activePath]?state.activePath:(Object.keys(tabs)[0]||"");if(activePath){$("#codeEditor").value=tabs[activePath].content;$("#languageLabel").textContent=languageFor(activePath);$("#saveStatus").textContent="SAVED";updateEditor();try{$("#codeEditor").setSelectionRange(tabs[activePath].cursor||0,tabs[activePath].cursor||0);$("#codeEditor").scrollTop=tabs[activePath].scrollTop||0;$("#codeEditor").scrollLeft=tabs[activePath].scrollLeft||0;syncEditorScroll()}catch(_){}}else if(Object.keys(fileByPath).length)openFile(Object.keys(fileByPath)[0]);$("#workspace").classList.toggle("collapsed-files",!!state.collapsedFiles);$("#workspace").classList.toggle("collapsed-editor",!!state.collapsedEditor);$("#workspace").classList.toggle("collapsed-output",!!state.collapsedOutput);$("#collapseOutput").textContent=state.collapsedOutput?"⌃":"⌄";$("#restoreFiles").classList.toggle("hidden",!state.collapsedFiles);$("#restoreEditor").classList.toggle("hidden",!state.collapsedEditor);$("#workspace").classList.toggle("max-editor",!!state.maxEditor);$("#workspace").classList.toggle("max-output",!!state.maxOutput);$("#workspace").classList.toggle("max-files",!!state.maxFiles);if(state.explorerWidth)$("#filesPanel").style.width=state.explorerWidth;if(state.outputHeight)$("#outputPanel").style.height=state.outputHeight;setPanel(state.outputMode||"preview");renderTabs();renderTree()}
-let highlightFrame=0;
-function updateEditor(){const code=$("#codeEditor").value;let lines=1;for(let i=0;i<code.length;i++)if(code.charCodeAt(i)===10)lines++;$("#lineCount").textContent=lines+" "+(lines===1?"line":"lines");$("#lineNumbers").textContent=Array.from({length:lines},(_,i)=>i+1).join("\n");scheduleHighlight();updateCursor()}
-function scheduleHighlight(){if(highlightFrame)return;highlightFrame=requestAnimationFrame(()=>{highlightFrame=0;highlight()})}
-function highlight(){const code=$("#codeEditor").value;const layer=$("#highlightLayer");if(code.length>30000){layer.textContent=code+"\n";syncEditorScroll();return}const ext=extension(activePath);let escaped=safeText(code);if(["html","htm"].includes(ext)){escaped=escaped.replace(/(&lt;\/?[\w:-]+)([\s\S]*?)(&gt;)/g,'<span class="tok-tag">$1</span>$2<span class="tok-tag">$3</span>').replace(/([\w:-]+)(=)(&quot;.*?&quot;)/g,'<span class="tok-attr">$1</span>$2<span class="tok-string">$3</span>')}else if(ext==="css"){escaped=escaped.replace(/([.#]?[a-zA-Z][\w-]*)(\s*\{)/g,'<span class="tok-tag">$1</span>$2').replace(/([\w-]+)(\s*:)/g,'<span class="tok-attr">$1</span>$2').replace(/(&quot;.*?&quot;|#[0-9a-fA-F]{3,8})/g,'<span class="tok-string">$1</span>')}else if(["js","mjs","json"].includes(ext)){escaped=escaped.replace(/(&quot;.*?&quot;|&#39;.*?&#39;|`[^`]*`)/g,'<span class="tok-string">$1</span>').replace(/\b(const|let|var|function|return|if|else|new|class|async|await|true|false|null|document|window)\b/g,'<span class="tok-key">$1</span>').replace(/\b(\d+)\b/g,'<span class="tok-number">$1</span>')}escaped=escaped.replace(/(\/\/.*)$/gm,'<span class="tok-comment">$1</span>');layer.innerHTML=escaped+"\n";syncEditorScroll()}
-function syncEditorScroll(){const e=$("#codeEditor"),p=$("#highlightLayer");p.scrollTop=e.scrollTop;p.scrollLeft=e.scrollLeft;$("#lineNumbers").scrollTop=e.scrollTop;if(tabs[activePath]){tabs[activePath].scrollTop=e.scrollTop;tabs[activePath].scrollLeft=e.scrollLeft}}
+
+let highlightFrame = 0;
+let wrapMeasure = null;
+
+function updateVisualLineNumbers(code) {
+  const editor = $("#codeEditor");
+  const numbers = $("#lineNumbers");
+  const lines = code.split("\n");
+
+  // Avoid expensive layout measurements for unusually large files.
+  if (code.length > 30000 || lines.length > 4000) {
+    numbers.textContent = lines.map((_, i) => i + 1).join("\n");
+    return;
+  }
+
+  const cs = getComputedStyle(editor);
+  const lineHeight = parseFloat(cs.lineHeight) || 18;
+  const paddingLeft = parseFloat(cs.paddingLeft) || 0;
+  const paddingRight = parseFloat(cs.paddingRight) || 0;
+  const width = Math.max(
+    1,
+    editor.clientWidth - paddingLeft - paddingRight
+  );
+
+  if (width < 20) {
+    numbers.textContent = lines.map((_, i) => i + 1).join("\n");
+    return;
+  }
+
+  if (!wrapMeasure) {
+    wrapMeasure = document.createElement("div");
+    wrapMeasure.style.position = "fixed";
+    wrapMeasure.style.left = "-100000px";
+    wrapMeasure.style.top = "0";
+    wrapMeasure.style.visibility = "hidden";
+    wrapMeasure.style.pointerEvents = "none";
+    wrapMeasure.style.contain = "layout style";
+    document.body.appendChild(wrapMeasure);
+  }
+
+  wrapMeasure.replaceChildren();
+  wrapMeasure.style.width = width + "px";
+  wrapMeasure.style.fontFamily = cs.fontFamily;
+  wrapMeasure.style.fontSize = cs.fontSize;
+  wrapMeasure.style.fontWeight = cs.fontWeight;
+  wrapMeasure.style.fontStyle = cs.fontStyle;
+  wrapMeasure.style.letterSpacing = cs.letterSpacing;
+  wrapMeasure.style.lineHeight = cs.lineHeight;
+  wrapMeasure.style.tabSize = cs.tabSize;
+  wrapMeasure.style.whiteSpace = "pre-wrap";
+  wrapMeasure.style.overflowWrap = "anywhere";
+  wrapMeasure.style.wordBreak = "normal";
+
+  const visualNumbers = [];
+
+  lines.forEach((line, index) => {
+    const row = document.createElement("div");
+    row.style.whiteSpace = "pre-wrap";
+    row.style.overflowWrap = "anywhere";
+    row.style.wordBreak = "normal";
+    row.style.lineHeight = cs.lineHeight;
+    row.style.minHeight = lineHeight + "px";
+    row.style.fontFamily = cs.fontFamily;
+    row.style.fontSize = cs.fontSize;
+    row.style.fontWeight = cs.fontWeight;
+    row.style.fontStyle = cs.fontStyle;
+    row.style.letterSpacing = cs.letterSpacing;
+    row.style.tabSize = cs.tabSize;
+    row.textContent = line;
+
+    wrapMeasure.appendChild(row);
+
+    const height = row.getBoundingClientRect().height;
+    const visualRows = Math.max(
+      1,
+      Math.round(height / lineHeight)
+    );
+
+    visualNumbers.push(String(index + 1));
+
+    for (let i = 1; i < visualRows; i++) {
+      visualNumbers.push("");
+    }
+  });
+
+  numbers.textContent = visualNumbers.join("\n");
+}
+
+function updateEditor() {
+  const code = $("#codeEditor").value;
+  const lines = code.split("\n").length;
+
+  $("#lineCount").textContent =
+    lines + " " + (lines === 1 ? "line" : "lines");
+
+  updateVisualLineNumbers(code);
+  scheduleHighlight();
+  updateCursor();
+}
+
+function scheduleHighlight() {
+  if (highlightFrame) return;
+
+  highlightFrame = requestAnimationFrame(() => {
+    highlightFrame = 0;
+    highlight();
+  });
+}
+
+function highlight() {
+  const code = $("#codeEditor").value;
+  const layer = $("#highlightLayer");
+
+  if (code.length > 30000) {
+    layer.textContent = code + "\n";
+    syncEditorScroll();
+    return;
+  }
+
+  const ext = extension(activePath);
+  let escaped = safeText(code);
+
+  // Show subtle guides inside leading indentation.
+  escaped = escaped.replace(
+    /(^[ \t]+)/gm,
+    '<span class="indent-guide">$1</span>'
+  );
+
+  if (["html", "htm"].includes(ext)) {
+    escaped = escaped
+      .replace(
+        /(&lt;\/?[\w:-]+)([\s\S]*?)(&gt;)/g,
+        '<span class="tok-tag">$1</span>$2<span class="tok-tag">$3</span>'
+      )
+      .replace(
+        /([\w:-]+)(=)(&quot;.*?&quot;)/g,
+        '<span class="tok-attr">$1</span>$2<span class="tok-string">$3</span>'
+      );
+  } else if (ext === "css") {
+    escaped = escaped
+      .replace(
+        /([.#]?[a-zA-Z][\w-]*)(\s*\{)/g,
+        '<span class="tok-tag">$1</span>$2'
+      )
+      .replace(
+        /([\w-]+)(\s*:)/g,
+        '<span class="tok-attr">$1</span>$2'
+      )
+      .replace(
+        /(&quot;.*?&quot;|#[0-9a-fA-F]{3,8})/g,
+        '<span class="tok-string">$1</span>'
+      );
+  } else if (["js", "mjs", "json"].includes(ext)) {
+    escaped = escaped
+      .replace(
+        /(&quot;.*?&quot;|&#39;.*?&#39;|`[^`]*`)/g,
+        '<span class="tok-string">$1</span>'
+      )
+      .replace(
+        /\b(const|let|var|function|return|if|else|new|class|async|await|true|false|null|document|window)\b/g,
+        '<span class="tok-key">$1</span>'
+      )
+      .replace(
+        /\b(\d+)\b/g,
+        '<span class="tok-number">$1</span>'
+      );
+  }
+
+  escaped = escaped.replace(
+    /(\/\/.*)$/gm,
+    '<span class="tok-comment">$1</span>'
+  );
+
+  layer.innerHTML = escaped + "\n";
+  syncEditorScroll();
+}
+
+function syncEditorScroll() {
+  const editor = $("#codeEditor");
+  const layer = $("#highlightLayer");
+
+  layer.scrollTop = editor.scrollTop;
+  layer.scrollLeft = editor.scrollLeft;
+  $("#lineNumbers").scrollTop = editor.scrollTop;
+
+  if (tabs[activePath]) {
+    tabs[activePath].scrollTop = editor.scrollTop;
+    tabs[activePath].scrollLeft = editor.scrollLeft;
+  }
+}
+
+// Recalculate visual line numbers when the editor changes size.
+if (window.ResizeObserver) {
+  const editorObserver = new ResizeObserver(() => {
+    updateEditor();
+  });
+
+  editorObserver.observe($("#codeEditor").parentElement);
+}
+
 function updateCursor(){const e=$("#codeEditor"),before=e.value.slice(0,e.selectionStart),line=before.split("\n").length,col=before.length-before.lastIndexOf("\n");$("#cursorPosition").textContent=`Ln ${line}, Col ${col}`;if(tabs[activePath])tabs[activePath].cursor=e.selectionStart}
 function markDirty(){if(!activePath)return;const wasDirty=tabs[activePath].dirty;tabs[activePath].content=$("#codeEditor").value;tabs[activePath].dirty=true;$("#saveStatus").textContent="UNSAVED";$("#saveBtn").disabled=false;if(!wasDirty)renderTabs();updateEditor();clearTimeout(saveTimer);const changedPath=activePath;saveTimer=setTimeout(()=>saveOne(changedPath),850)}
 function saveOne(path){if(!tabs[path]||!fileByPath[path])return;const ok=callNative("writeFile",fileByPath[path],tabs[path].content);if(ok){tabs[path].dirty=false;if(path===activePath){$("#saveStatus").textContent="SAVED";$("#saveBtn").disabled=!Object.values(tabs).some(t=>t.dirty)}renderTabs();if(!buildingPreview&&outputMode==="preview"&&fileByPath["index.html"])buildPreview(true)}else toast("Could not save "+path)}
